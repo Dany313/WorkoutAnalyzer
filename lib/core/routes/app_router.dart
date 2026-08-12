@@ -22,17 +22,26 @@ final appRouter = GoRouter(
       },
     ),
     GoRoute(
-      path: '/session/:id',
+      path: '/plan/:planId/session/:sessionId',
       builder: (context, state) {
         final session = state.extra as WorkoutSession;
-        return WorkoutSessionPage(session: session);
+        final planId = state.pathParameters['planId']!;
+        return WorkoutSessionPage(session: session, planId: planId);
       },
     ),
     GoRoute(
-      path: '/item',
+      path: '/plan/:planId/session/:sessionId/item/:itemIndex',
       builder: (context, state) {
         final item = state.extra as WorkoutItem;
-        return WorkoutItemDetailPage(item: item);
+        final planId = state.pathParameters['planId']!;
+        final sessionId = state.pathParameters['sessionId']!;
+        final itemIndex = int.parse(state.pathParameters['itemIndex']!);
+        return WorkoutItemDetailPage(
+          item: item,
+          planId: planId,
+          sessionId: sessionId,
+          itemIndex: itemIndex,
+        );
       },
     ),
   ],

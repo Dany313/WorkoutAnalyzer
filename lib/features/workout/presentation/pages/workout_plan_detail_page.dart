@@ -51,7 +51,7 @@ class _WorkoutPlanDetailPageState extends State<WorkoutPlanDetailPage> {
                 return AppCard(
                   onTap: () {
                     context
-                        .push('/session/${session.id}', extra: session)
+                        .push('/plan/${_plan.id}/session/${session.id}', extra: session)
                         .then((updatedSession) {
                       if (updatedSession != null &&
                           updatedSession is WorkoutSession) {

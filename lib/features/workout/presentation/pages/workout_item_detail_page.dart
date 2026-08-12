@@ -6,9 +6,22 @@ import '../../domain/entities/exercise_set.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/workout_cubit.dart';
+
 class WorkoutItemDetailPage extends StatefulWidget {
   final WorkoutItem item;
-  const WorkoutItemDetailPage({super.key, required this.item});
+  final String planId;
+  final String sessionId;
+  final int itemIndex;
+  
+  const WorkoutItemDetailPage({
+    super.key, 
+    required this.item,
+    required this.planId,
+    required this.sessionId,
+    required this.itemIndex,
+  });
 
   @override
   State<WorkoutItemDetailPage> createState() => _WorkoutItemDetailPageState();
@@ -27,6 +40,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
     setState(() {
       _item = newItem;
     });
+    context.read<WorkoutCubit>().updateItem(widget.planId, widget.sessionId, _item, widget.itemIndex);
   }
 
   @override

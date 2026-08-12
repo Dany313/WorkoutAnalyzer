@@ -8,9 +8,13 @@ import '../../../../core/presentation/widgets/empty_state_widget.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../bloc/workout_cubit.dart';
+
 class WorkoutSessionPage extends StatefulWidget {
   final WorkoutSession session;
-  const WorkoutSessionPage({super.key, required this.session});
+  final String planId;
+  const WorkoutSessionPage({super.key, required this.session, required this.planId});
 
   @override
   State<WorkoutSessionPage> createState() => _WorkoutSessionPageState();
@@ -27,6 +31,7 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
 
   void _updateSession() {
     setState(() {});
+    context.read<WorkoutCubit>().updateSession(widget.planId, _session);
   }
 
   @override
@@ -75,7 +80,10 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
   Widget _buildSingleExerciseCard(Exercise exercise, int itemIndex) {
     return AppCard(
       onTap: () async {
-        final updatedItem = await context.push('/item', extra: _session.items[itemIndex]);
+        final updatedItem = await context.push(
+          '/plan/${widget.planId}/session/${_session.id}/item/$itemIndex', 
+          extra: _session.items[itemIndex]
+        );
         if (updatedItem != null && updatedItem is WorkoutItem) {
           final newItems = List<WorkoutItem>.from(_session.items);
           newItems[itemIndex] = updatedItem;
@@ -184,7 +192,10 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
       color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
       child: InkWell(
         onTap: () async {
-          final updatedItem = await context.push('/item', extra: _session.items[itemIndex]);
+          final updatedItem = await context.push(
+            '/plan/${widget.planId}/session/${_session.id}/item/$itemIndex', 
+            extra: _session.items[itemIndex]
+          );
           if (updatedItem != null && updatedItem is WorkoutItem) {
             final newItems = List<WorkoutItem>.from(_session.items);
             newItems[itemIndex] = updatedItem;

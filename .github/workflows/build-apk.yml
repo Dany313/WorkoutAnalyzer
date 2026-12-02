@@ -36,6 +36,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Run tests
+        run: flutter test test/
+
       # Firma: ricrea keystore e key.properties dai secret, se presenti.
       - name: Setup signing
         env:

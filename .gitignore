@@ -51,3 +51,8 @@ app.*.map.json
 .env
 coverage/
 .fvm/
+
+# Android signing
+/android/key.properties
+*.jks
+*.keystore

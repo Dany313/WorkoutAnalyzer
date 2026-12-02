@@ -1,0 +1,94 @@
+name: Build APK
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore:
+      - '**.md'
+      - '.gitignore'
+  workflow_dispatch:
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_TELEGRAM: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Firma: ricrea keystore e key.properties dai secret, se presenti.
+      - name: Setup signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Nessun keystore configurato: APK firmato con chiave di debug temporanea (non aggiornabile sopra installazioni esistenti)."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+          cat > android/key.properties <<EOF
+          storeFile=app/release.keystore
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      # Solo arm64: APK universale supera i 50 MB consentiti ai bot Telegram.
+      - name: Build APK
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Locate APK
+        id: apk
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
+          SHORT_SHA=${GITHUB_SHA::7}
+          SRC=build/app/outputs/flutter-apk/app-release.apk
+          DEST="WorkoutAnalyzer-v${VERSION}-${GITHUB_REF_NAME//\//-}-${SHORT_SHA}.apk"
+          cp "$SRC" "$DEST"
+          echo "path=$DEST" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -lh "$DEST"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: ${{ steps.apk.outputs.path }}
+          retention-days: 14
+
+      - name: Send to Telegram
+        if: ${{ env.HAS_TELEGRAM == 'true' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          CAPTION=$(printf '📦 WorkoutAnalyzer %s\n🌿 %s @ %s\n\n%s' \
+            "${{ steps.apk.outputs.version }}" "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" "${COMMIT_MSG:0:800}")
+          curl -sSf -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
+            --form-string "caption=${CAPTION}" \
+            -F "document=@${{ steps.apk.outputs.path }}" > /dev/null
+          echo "APK inviato su Telegram"

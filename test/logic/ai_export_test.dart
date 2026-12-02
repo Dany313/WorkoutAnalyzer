@@ -36,6 +36,24 @@ void main() {
     expect(text, contains('8×80 kg (RPE 8) · 7×80 kg (RPE 9.5) — recupero 90 s — nota: spalla ok'));
     expect(text, contains('Panca piana: 2 sedute, massimale stimato 101.3 → 104.5 kg (+3.1%)'));
     expect(text, contains('RPE medio 8.8'));
+    expect(text, isNot(contains('scheda Forza')), reason: 'una sola scheda: nome non ripetuto');
+  });
+
+  test('corpo libero, sedute singole e più schede', () {
+    final text = buildAiExport(
+      plans: [plan],
+      logs: [
+        log(DateTime(2026, 12, 1), [(10, 0, null), (8, 0, null)], name: 'Trazioni'),
+        log(DateTime(2026, 12, 2), [(5, 100, null)], name: 'Squat', planId: 'vecchia'),
+      ],
+      weeks: 4,
+      now: DateTime(2026, 12, 2),
+    );
+    expect(text, contains('Trazioni: 10 rip · 8 rip'));
+    expect(text, contains('Trazioni: 1 seduta, ripetizioni totali 18 (corpo libero)'));
+    expect(text, contains('Squat: 1 seduta, massimale stimato 116.7 kg'));
+    expect(text, contains('scheda Forza'));
+    expect(text, contains('scheda eliminata'));
   });
 
   test('senza dati produce comunque un testo utilizzabile', () {

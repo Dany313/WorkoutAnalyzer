@@ -92,7 +92,7 @@ class _WorkoutPlanDetailPageState extends State<WorkoutPlanDetailPage> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${session.items.length} esercizi/superserie',
+                              session.items.length == 1 ? '1 esercizio' : '${session.items.length} esercizi/superserie',
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                     color: Colors.grey.shade600,
                                   ),

@@ -83,7 +83,7 @@ class WorkoutPlansPage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '${plan.sessions.length} sedute',
+                                    plan.sessions.length == 1 ? '1 seduta' : '${plan.sessions.length} sedute',
                                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                           color: Colors.grey.shade600,
                                         ),

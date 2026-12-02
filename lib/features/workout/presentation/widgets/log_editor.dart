@@ -32,6 +32,9 @@ class LogEditor extends StatefulWidget {
   final Future<void> Function(LogEditorResult result) onSave;
   final VoidCallback? onCancel;
 
+  /// Avvisa quando i valori diventano diversi da quelli iniziali (o tornano uguali).
+  final ValueChanged<bool>? onDirtyChanged;
+
   const LogEditor({
     super.key,
     required this.initialSets,
@@ -41,6 +44,7 @@ class LogEditor extends StatefulWidget {
     this.saveLabel = 'Salva',
     required this.onSave,
     this.onCancel,
+    this.onDirtyChanged,
   });
 
   @override
@@ -54,6 +58,8 @@ class _LogEditorState extends State<LogEditor> {
   late final TextEditingController _note;
   late bool _showNote;
   bool _saving = false;
+  bool _dirty = false;
+  final _noteFocus = FocusNode();
 
   @override
   void initState() {
@@ -63,12 +69,39 @@ class _LogEditorState extends State<LogEditor> {
     _date = dayOf(widget.initialDate);
     _note = TextEditingController(text: widget.initialNote ?? '');
     _showNote = (widget.initialNote ?? '').isNotEmpty;
+    _note.addListener(_checkDirty);
   }
 
   @override
   void dispose() {
     _note.dispose();
+    _noteFocus.dispose();
     super.dispose();
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _checkDirty();
+  }
+
+  void _checkDirty() {
+    final dirty = !_listEquals(_sets, widget.initialSets) ||
+        _rest != widget.initialRest ||
+        !isSameDay(_date, widget.initialDate) ||
+        _note.text.trim() != (widget.initialNote ?? '').trim();
+    if (dirty != _dirty) {
+      _dirty = dirty;
+      widget.onDirtyChanged?.call(dirty);
+    }
+  }
+
+  static bool _listEquals(List<LoggedSet> a, List<LoggedSet> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   void _editReps(int i) {
@@ -204,7 +237,10 @@ class _LogEditorState extends State<LogEditor> {
             if (!_showNote)
               TextButton.icon(
                 style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                onPressed: () => setState(() => _showNote = true),
+                onPressed: () {
+                  setState(() => _showNote = true);
+                  WidgetsBinding.instance.addPostFrameCallback((_) => _noteFocus.requestFocus());
+                },
                 icon: const Icon(Icons.edit_note, size: 18),
                 label: const Text('Nota'),
               ),
@@ -231,6 +267,7 @@ class _LogEditorState extends State<LogEditor> {
         if (_showNote) ...[
           TextField(
             controller: _note,
+            focusNode: _noteFocus,
             decoration: const InputDecoration(hintText: 'Nota (es. spalla fastidiosa)'),
             textCapitalization: TextCapitalization.sentences,
             maxLines: 2,

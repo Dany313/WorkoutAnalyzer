@@ -67,6 +67,40 @@ void main() {
     expect(logs.store.length, 1, reason: 'la modifica aggiorna, non duplica');
   });
 
+  testWidgets('uscire con valori non salvati chiede conferma', (tester) async {
+    usePhoneScreen(tester);
+    await pumpApp(
+      tester,
+      WorkoutItemDetailPage(item: session.items.first, planId: 'p1', sessionId: 's1', itemIndex: 0),
+      plans: FakePlanRepository([plan]),
+      logs: FakeLogRepository(),
+    );
+
+    await tester.tap(find.text('RPE –').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '8'));
+    await tester.pumpAndSettle();
+
+    // Cambiare scheda non perde i valori.
+    await tester.tap(find.text('Scheda'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Allenamento'));
+    await tester.pumpAndSettle();
+    expect(find.text('RPE 8'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Allenamento non salvato'), findsOneWidget);
+    await tester.tap(find.text('Resta'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Allenamento non salvato'), findsNothing, reason: 'dopo il salvataggio non serve avvisare');
+  });
+
   testWidgets('la scheda non mostra più il peso', (tester) async {
     usePhoneScreen(tester);
     await pumpApp(

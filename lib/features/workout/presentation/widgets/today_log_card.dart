@@ -20,12 +20,16 @@ class TodayLogCard extends StatefulWidget {
   /// Mostra il nome dell'esercizio in testa (usato nelle superserie).
   final bool showName;
 
+  /// Avvisa la pagina quando ci sono valori modificati ma non salvati.
+  final ValueChanged<bool>? onDirtyChanged;
+
   const TodayLogCard({
     super.key,
     required this.exercise,
     required this.planId,
     required this.sessionId,
     this.showName = false,
+    this.onDirtyChanged,
   });
 
   @override
@@ -52,6 +56,7 @@ class _TodayLogCardState extends State<TodayLogCard> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     if (ok) {
+      widget.onDirtyChanged?.call(false);
       setState(() => _editing = false);
       final today = isSameDay(r.date, DateTime.now());
       messenger.showSnackBar(SnackBar(
@@ -101,7 +106,11 @@ class _TodayLogCardState extends State<TodayLogCard> {
         initialDate: todayLog.date,
         initialNote: todayLog.note,
         saveLabel: 'Salva modifiche',
-        onCancel: () => setState(() => _editing = false),
+        onCancel: () {
+          widget.onDirtyChanged?.call(false);
+          setState(() => _editing = false);
+        },
+        onDirtyChanged: widget.onDirtyChanged,
         onSave: (r) => _save(r, todayLog),
       );
     } else {
@@ -124,6 +133,7 @@ class _TodayLogCardState extends State<TodayLogCard> {
             initialSets: draft.sets,
             initialRest: draft.restSeconds,
             initialDate: now,
+            onDirtyChanged: widget.onDirtyChanged,
             onSave: (r) => _save(r, null),
           ),
         ],

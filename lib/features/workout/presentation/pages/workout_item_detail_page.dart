@@ -5,6 +5,7 @@ import '../../domain/entities/exercise.dart';
 import '../../domain/entities/exercise_set.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
+import '../../../../core/presentation/widgets/confirm_discard_dialog.dart';
 import '../../../../core/presentation/widgets/empty_state_widget.dart';
 import '../../../../core/presentation/widgets/number_picker_sheet.dart';
 
@@ -39,6 +40,14 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
   late WorkoutItem _item;
   int _selectedSupersetExercise = 0;
 
+  /// Esercizi con valori modificati nella card Oggi ma non ancora salvati.
+  final Set<String> _unsaved = {};
+
+  Future<void> _handleBack() async {
+    if (_unsaved.isNotEmpty && !await confirmDiscard(context)) return;
+    if (mounted) Navigator.pop(context, _item);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -57,9 +66,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) {
-        if (!didPop) {
-          Navigator.pop(context, _item);
-        }
+        if (!didPop) _handleBack();
       },
       child: DefaultTabController(
         length: 2,
@@ -71,7 +78,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
             )),
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
-              onPressed: () => Navigator.pop(context, _item),
+              onPressed: _handleBack,
             ),
             bottom: const TabBar(
               tabs: [
@@ -82,7 +89,8 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
           ),
           body: TabBarView(
             children: [
-              _buildTrainingTab(),
+              // Mantiene i valori non salvati della card Oggi quando si cambia scheda.
+              _KeepAlive(child: Builder(builder: _buildTrainingTab)),
               _item.map(
                 single: (s) => _buildSingleDetail(s.exercise),
                 superset: (s) => _buildSupersetDetail(s.exercises),
@@ -95,8 +103,8 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
   }
 
   /// Scheda "Allenamento": card Oggi, andamento e storico.
-  Widget _buildTrainingTab() {
-    final allLogs = context.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
+  Widget _buildTrainingTab(BuildContext tabContext) {
+    final allLogs = tabContext.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
     final exercises = _item.map(single: (s) => [s.exercise], superset: (s) => s.exercises);
     const padding = EdgeInsets.fromLTRB(16, 16, 16, 32);
 
@@ -136,6 +144,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
             planId: widget.planId,
             sessionId: widget.sessionId,
             showName: exercises.length > 1,
+            onDirtyChanged: (dirty) => setState(() => dirty ? _unsaved.add(exercise.id) : _unsaved.remove(exercise.id)),
           ),
         if (exercises.length > 1)
           Padding(
@@ -625,5 +634,26 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
         ),
       ),
     );
+  }
+}
+
+
+class _KeepAlive extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAlive({required this.child});
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

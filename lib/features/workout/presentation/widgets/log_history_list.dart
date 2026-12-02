@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
+import '../../../../core/presentation/widgets/confirm_discard_dialog.dart';
 import '../../../../core/utils/format.dart';
 import '../../domain/entities/workout_log.dart';
 import '../bloc/workout_log_cubit.dart';
@@ -33,7 +34,7 @@ class LogHistoryList extends StatelessWidget {
               children: [
                 Text('Storico', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                 const Spacer(),
-                if (items.isNotEmpty) Text('${items.length} allenamenti', style: theme.textTheme.bodySmall),
+                if (items.isNotEmpty) Text(items.length == 1 ? '1 allenamento' : '${items.length} allenamenti', style: theme.textTheme.bodySmall),
               ],
             ),
           ),
@@ -78,47 +79,69 @@ class LogHistoryList extends StatelessWidget {
 }
 
 /// Modifica una registrazione esistente in un pannello dal basso.
+/// Se ci sono modifiche non salvate, chiudere il pannello chiede conferma.
 Future<void> showLogEditSheet(BuildContext context, WorkoutLog log) {
   final cubit = context.read<WorkoutLogCubit>();
+  var dirty = false;
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 24,
-        bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              log.exerciseName,
-              style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+    enableDrag: false,
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, setSheetState) => PopScope(
+        canPop: !dirty,
+        onPopInvoked: (didPop) async {
+          if (didPop) return;
+          if (await confirmDiscard(sheetContext) && sheetContext.mounted) {
+            setSheetState(() => dirty = false);
+            Navigator.pop(sheetContext);
+          }
+        },
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 24,
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  log.exerciseName,
+                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                LogEditor(
+                  initialSets: log.sets,
+                  initialRest: log.restSeconds,
+                  initialDate: log.date,
+                  initialNote: log.note,
+                  saveLabel: 'Salva modifiche',
+                  onDirtyChanged: (d) => setSheetState(() => dirty = d),
+                  onCancel: () {
+                    setSheetState(() => dirty = false);
+                    Navigator.pop(sheetContext);
+                  },
+                  onSave: (r) async {
+                    final ok = await cubit.save(log.copyWith(
+                      sets: r.sets,
+                      restSeconds: r.restSeconds,
+                      date: r.date,
+                      note: r.note,
+                    ));
+                    if (ok && sheetContext.mounted) {
+                      setSheetState(() => dirty = false);
+                      Navigator.pop(sheetContext);
+                    }
+                  },
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            LogEditor(
-              initialSets: log.sets,
-              initialRest: log.restSeconds,
-              initialDate: log.date,
-              initialNote: log.note,
-              saveLabel: 'Salva modifiche',
-              onCancel: () => Navigator.pop(sheetContext),
-              onSave: (r) async {
-                final ok = await cubit.save(log.copyWith(
-                  sets: r.sets,
-                  restSeconds: r.restSeconds,
-                  date: r.date,
-                  note: r.note,
-                ));
-                if (ok && sheetContext.mounted) Navigator.pop(sheetContext);
-              },
-            ),
-          ],
+          ),
         ),
       ),
     ),

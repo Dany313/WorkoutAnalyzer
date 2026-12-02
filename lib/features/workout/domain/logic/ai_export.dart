@@ -33,7 +33,7 @@ String _setsTarget(Exercise exercise) {
 }
 
 String _loggedSet(LoggedSet s) {
-  final base = '${s.reps}×${formatNumber(s.weight)} kg';
+  final base = s.weight > 0 ? '${s.reps}×${formatNumber(s.weight)} kg' : '${s.reps} rip';
   return s.rpe == null ? base : '$base (RPE ${formatNumber(s.rpe!)})';
 }
 
@@ -81,6 +81,8 @@ String buildAiExport({
 
   b.writeln('### Diario allenamenti');
   if (logs.isEmpty) b.writeln('Nessun allenamento registrato nel periodo.');
+  // Il nome della scheda serve solo se i dati ne coinvolgono più di una.
+  final showPlanName = logs.map((l) => l.planId).toSet().length > 1;
   final byDay = <DateTime, List<WorkoutLog>>{};
   for (final log in [...logs]..sort(compareLogs)) {
     byDay.putIfAbsent(dayOf(log.date), () => []).add(log);
@@ -91,7 +93,7 @@ String buildAiExport({
       final parts = [
         log.sets.map(_loggedSet).join(' · '),
         'recupero ${formatRest(log.restSeconds)}',
-        if (planId == null && planNames[log.planId] != null) 'scheda ${planNames[log.planId]}',
+        if (showPlanName) 'scheda ${planNames[log.planId] ?? 'eliminata'}',
         if (log.note != null && log.note!.trim().isNotEmpty) 'nota: ${log.note!.trim()}',
       ];
       b.writeln('- ${log.exerciseName}: ${parts.join(' — ')}');
@@ -106,11 +108,16 @@ String buildAiExport({
     final first = performance(s.logs.first), last = performance(s.logs.last);
     final usesWeight = bestOneRepMax(s.logs.last) > 0;
     final records = personalRecords(s.logs)!;
+    final single = s.logs.length == 1;
     final parts = [
-      '${s.logs.length} sedute',
+      single ? '1 seduta' : '${s.logs.length} sedute',
       (usesWeight
-              ? 'massimale stimato ${formatNumber(_round(first))} → ${formatNumber(_round(last))} kg'
-              : 'ripetizioni totali ${first.toInt()} → ${last.toInt()}') +
+              ? (single
+                  ? 'massimale stimato ${formatNumber(_round(last))} kg'
+                  : 'massimale stimato ${formatNumber(_round(first))} → ${formatNumber(_round(last))} kg')
+              : (single
+                  ? 'ripetizioni totali ${last.toInt()} (corpo libero)'
+                  : 'ripetizioni totali ${first.toInt()} → ${last.toInt()} (corpo libero)')) +
           (s.progression == null
               ? ''
               : ' (${s.progression! >= 0 ? '+' : ''}${s.progression!.toStringAsFixed(1)}%)'),

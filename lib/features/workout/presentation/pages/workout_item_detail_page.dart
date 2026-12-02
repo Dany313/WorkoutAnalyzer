@@ -5,6 +5,7 @@ import '../../domain/entities/exercise.dart';
 import '../../domain/entities/exercise_set.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
+import '../../../../core/presentation/widgets/number_picker_sheet.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/workout_cubit.dart';
@@ -71,6 +72,127 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
     );
   }
 
+  void _addNewSet(Exercise exercise, {int? supersetExerciseIndex}) {
+    final newSets = List<ExerciseSet>.from(exercise.sets);
+    
+    ExerciseSet newSet;
+    if (newSets.isNotEmpty) {
+      newSet = newSets.last;
+    } else {
+      newSet = const ExerciseSet(reps: 10, weight: 0.0, restTimeSeconds: 90);
+    }
+    
+    newSets.add(newSet);
+    final newExercise = exercise.copyWith(sets: newSets);
+    
+    if (supersetExerciseIndex == null) {
+      _updateItem(WorkoutItem.single(exercise: newExercise));
+    } else {
+      if (_item is SupersetWorkoutItem) {
+        final newExercises = List<Exercise>.from((_item as SupersetWorkoutItem).exercises);
+        newExercises[supersetExerciseIndex] = newExercise;
+        _updateItem(WorkoutItem.superset(exercises: newExercises));
+      }
+    }
+  }
+
+  void _duplicateSet(Exercise exercise, int setIndex, {int? supersetExerciseIndex}) {
+    final newSets = List<ExerciseSet>.from(exercise.sets);
+    final setToDuplicate = newSets[setIndex];
+    newSets.insert(setIndex + 1, setToDuplicate);
+    
+    final newExercise = exercise.copyWith(sets: newSets);
+    
+    if (supersetExerciseIndex == null) {
+      _updateItem(WorkoutItem.single(exercise: newExercise));
+    } else {
+      if (_item is SupersetWorkoutItem) {
+        final newExercises = List<Exercise>.from((_item as SupersetWorkoutItem).exercises);
+        newExercises[supersetExerciseIndex] = newExercise;
+        _updateItem(WorkoutItem.superset(exercises: newExercises));
+      }
+    }
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Serie duplicata!'), duration: Duration(seconds: 1)),
+    );
+  }
+
+  void _editSetStat(
+    Exercise exercise, 
+    int setIndex, 
+    ExerciseSet set, 
+    {
+      int? supersetExerciseIndex,
+      required String statType,
+    }
+  ) {
+    double initialValue = 0;
+    double minValue = 0;
+    double maxValue = 500;
+    List<double> availableSteps = [];
+    double initialStep = 1;
+    String title = '';
+    String unit = '';
+    
+    if (statType == 'reps') {
+      initialValue = set.reps.toDouble();
+      maxValue = 100;
+      availableSteps = [1.0, 5.0];
+      initialStep = 1.0;
+      title = 'Modifica Ripetizioni';
+      unit = 'rip';
+    } else if (statType == 'weight') {
+      initialValue = set.weight;
+      maxValue = 500;
+      availableSteps = [0.5, 1.0, 2.5, 5.0, 10.0];
+      initialStep = 1.0;
+      title = 'Modifica Peso';
+      unit = 'kg';
+    } else if (statType == 'rest') {
+      initialValue = set.restTimeSeconds.toDouble();
+      maxValue = 600; // 10 min
+      availableSteps = [5.0, 10.0, 15.0, 30.0, 60.0];
+      initialStep = 15.0;
+      title = 'Modifica Recupero';
+      unit = 'sec';
+    }
+    
+    NumberPickerSheet.show(
+      context,
+      initialValue: initialValue,
+      minValue: minValue,
+      maxValue: maxValue,
+      availableSteps: availableSteps,
+      initialStep: initialStep,
+      title: title,
+      unit: unit,
+      onSaved: (val) {
+        final newSets = List<ExerciseSet>.from(exercise.sets);
+        
+        if (statType == 'reps') {
+          newSets[setIndex] = set.copyWith(reps: val.toInt());
+        } else if (statType == 'weight') {
+          newSets[setIndex] = set.copyWith(weight: val);
+        } else if (statType == 'rest') {
+          newSets[setIndex] = set.copyWith(restTimeSeconds: val.toInt());
+        }
+        
+        final newExercise = exercise.copyWith(sets: newSets);
+        
+        if (supersetExerciseIndex == null) {
+          _updateItem(WorkoutItem.single(exercise: newExercise));
+        } else {
+          if (_item is SupersetWorkoutItem) {
+            final newExercises = List<Exercise>.from((_item as SupersetWorkoutItem).exercises);
+            newExercises[supersetExerciseIndex] = newExercise;
+            _updateItem(WorkoutItem.superset(exercises: newExercises));
+          }
+        }
+      },
+    );
+  }
+
   Widget _buildSingleDetail(Exercise exercise) {
     return ListView(
       padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 16.0, bottom: 100.0),
@@ -93,7 +215,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             TextButton.icon(
-              onPressed: () => _showAddSetBottomSheet(exercise),
+              onPressed: () => _addNewSet(exercise),
               icon: const Icon(Icons.add),
               label: const Text('Aggiungi'),
             ),
@@ -118,7 +240,8 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: EdgeInsets.zero,
             child: InkWell(
-              onTap: () => _showAddSetBottomSheet(exercise, setIndexToEdit: setIndex, existingSet: set),
+              onTap: () {},
+              onLongPress: () => _duplicateSet(exercise, setIndex),
               borderRadius: BorderRadius.circular(16),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -146,9 +269,9 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _buildSetStat('${set.reps}', 'Rip'),
-                          _buildSetStat('${set.weight}', 'kg'),
-                          _buildSetStat('${set.restTimeSeconds}s', 'Rec'),
+                          _buildSetStat('${set.reps}', 'Rip', onTap: () => _editSetStat(exercise, setIndex, set, statType: 'reps')),
+                          _buildSetStat('${set.weight}', 'kg', onTap: () => _editSetStat(exercise, setIndex, set, statType: 'weight')),
+                          _buildSetStat('${set.restTimeSeconds}s', 'Rec', onTap: () => _editSetStat(exercise, setIndex, set, statType: 'rest')),
                         ],
                       ),
                     ),
@@ -172,12 +295,19 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
     );
   }
 
-  Widget _buildSetStat(String value, String label) {
-    return Column(
-      children: [
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-      ],
+  Widget _buildSetStat(String value, String label, {required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+        child: Column(
+          children: [
+            Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -263,7 +393,8 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8.0),
                           child: InkWell(
-                            onTap: () => _showAddSetBottomSheet(exercise, supersetExerciseIndex: exIndex, setIndexToEdit: setIndex, existingSet: set),
+                            onTap: () {},
+                            onLongPress: () => _duplicateSet(exercise, setIndex, supersetExerciseIndex: exIndex),
                             borderRadius: BorderRadius.circular(8),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -277,8 +408,13 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                                     ),
                                   ),
                                   Expanded(
-                                    child: Text(
-                                      '${set.reps} rip • ${set.weight} kg • rec ${set.restTimeSeconds}s',
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                      children: [
+                                        _buildSetStat('${set.reps}', 'Rip', onTap: () => _editSetStat(exercise, setIndex, set, supersetExerciseIndex: exIndex, statType: 'reps')),
+                                        _buildSetStat('${set.weight}', 'kg', onTap: () => _editSetStat(exercise, setIndex, set, supersetExerciseIndex: exIndex, statType: 'weight')),
+                                        _buildSetStat('${set.restTimeSeconds}s', 'Rec', onTap: () => _editSetStat(exercise, setIndex, set, supersetExerciseIndex: exIndex, statType: 'rest')),
+                                      ],
                                     ),
                                   ),
                                   IconButton(
@@ -306,7 +442,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
-                          onPressed: () => _showAddSetBottomSheet(exercise, supersetExerciseIndex: exIndex),
+                          onPressed: () => _addNewSet(exercise, supersetExerciseIndex: exIndex),
                           icon: const Icon(Icons.add, size: 18),
                           label: const Text('Aggiungi Serie'),
                           style: OutlinedButton.styleFrom(
@@ -328,106 +464,6 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
           label: const Text('Nuovo Esercizio in Superserie'),
         ),
       ],
-    );
-  }
-
-  void _showAddSetBottomSheet(Exercise exercise, {int? supersetExerciseIndex, int? setIndexToEdit, ExerciseSet? existingSet}) {
-    final isEditing = setIndexToEdit != null && existingSet != null;
-    final repsController = TextEditingController(text: existingSet?.reps.toString() ?? '');
-    final weightController = TextEditingController(text: existingSet?.weight.toString() ?? '');
-    final restController = TextEditingController(text: existingSet?.restTimeSeconds.toString() ?? '');
-
-    if (isEditing) {
-      repsController.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: repsController.text.length,
-      );
-    }
-    
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          left: 24,
-          right: 24,
-          top: 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              isEditing ? 'Modifica Serie' : 'Nuova Serie per ${exercise.name}',
-              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: repsController,
-                    decoration: const InputDecoration(labelText: 'Ripetizioni'),
-                    keyboardType: TextInputType.number,
-                    autofocus: true,
-                    onTap: () => repsController.selection = TextSelection(baseOffset: 0, extentOffset: repsController.text.length),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: TextFormField(
-                    controller: weightController,
-                    decoration: const InputDecoration(labelText: 'Peso (kg)'),
-                    keyboardType: TextInputType.number,
-                    onTap: () => weightController.selection = TextSelection(baseOffset: 0, extentOffset: weightController.text.length),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: restController,
-              decoration: const InputDecoration(
-                labelText: 'Recupero (secondi)',
-                hintText: 'es. 90',
-              ),
-              keyboardType: TextInputType.number,
-              onTap: () => restController.selection = TextSelection(baseOffset: 0, extentOffset: restController.text.length),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                final reps = int.tryParse(repsController.text) ?? 0;
-                final weight = double.tryParse(weightController.text) ?? 0.0;
-                final rest = int.tryParse(restController.text) ?? 0;
-                final newSet = ExerciseSet(reps: reps, weight: weight, restTimeSeconds: rest);
-                final newSets = List<ExerciseSet>.from(exercise.sets);
-                if (isEditing) {
-                  newSets[setIndexToEdit] = newSet;
-                } else {
-                  newSets.add(newSet);
-                }
-                
-                final newExercise = exercise.copyWith(sets: newSets);
-                
-                if (supersetExerciseIndex == null) {
-                  _updateItem(WorkoutItem.single(exercise: newExercise));
-                } else {
-                  if (_item is SupersetWorkoutItem) {
-                    final newExercises = List<Exercise>.from((_item as SupersetWorkoutItem).exercises);
-                    newExercises[supersetExerciseIndex] = newExercise;
-                    _updateItem(WorkoutItem.superset(exercises: newExercises));
-                  }
-                }
-                Navigator.pop(ctx);
-              },
-              child: Text(isEditing ? 'Salva Modifiche' : 'Aggiungi Serie'),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
     );
   }
 

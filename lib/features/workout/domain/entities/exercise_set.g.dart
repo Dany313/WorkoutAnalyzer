@@ -8,7 +8,7 @@ part of 'exercise_set.dart';
 
 _ExerciseSet _$ExerciseSetFromJson(Map<String, dynamic> json) => _ExerciseSet(
       reps: (json['reps'] as num).toInt(),
-      weight: (json['weight'] as num).toDouble(),
+      weight: (json['weight'] as num?)?.toDouble() ?? 0.0,
       restTimeSeconds: (json['restTimeSeconds'] as num).toInt(),
     );
 

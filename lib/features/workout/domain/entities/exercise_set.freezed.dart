@@ -16,6 +16,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ExerciseSet {
   int get reps;
+
+  /// Non più mostrato nella scheda: serve solo a precompilare
+  /// la prima registrazione delle schede create prima dello storico.
   double get weight;
   int get restTimeSeconds;
 
@@ -253,15 +256,17 @@ extension ExerciseSetPatterns on ExerciseSet {
 @JsonSerializable()
 class _ExerciseSet implements ExerciseSet {
   const _ExerciseSet(
-      {required this.reps,
-      required this.weight,
-      required this.restTimeSeconds});
+      {required this.reps, this.weight = 0.0, required this.restTimeSeconds});
   factory _ExerciseSet.fromJson(Map<String, dynamic> json) =>
       _$ExerciseSetFromJson(json);
 
   @override
   final int reps;
+
+  /// Non più mostrato nella scheda: serve solo a precompilare
+  /// la prima registrazione delle schede create prima dello storico.
   @override
+  @JsonKey()
   final double weight;
   @override
   final int restTimeSeconds;

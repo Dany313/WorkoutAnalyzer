@@ -7,7 +7,9 @@ part 'exercise_set.g.dart';
 abstract class ExerciseSet with _$ExerciseSet {
   const factory ExerciseSet({
     required int reps,
-    required double weight,
+    /// Non più mostrato nella scheda: serve solo a precompilare
+    /// la prima registrazione delle schede create prima dello storico.
+    @Default(0.0) double weight,
     required int restTimeSeconds,
   }) = _ExerciseSet;
 

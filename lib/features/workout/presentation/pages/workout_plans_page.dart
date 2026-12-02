@@ -23,6 +23,11 @@ class WorkoutPlansPage extends StatelessWidget {
         title: const Text('I Miei Piani'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.insights),
+            onPressed: () => context.push('/analytics'),
+            tooltip: 'Analisi',
+          ),
+          IconButton(
             icon: const Icon(Icons.file_upload),
             onPressed: () => _showImportDialog(context),
             tooltip: 'Importa Piano JSON',
@@ -98,7 +103,7 @@ class WorkoutPlansPage extends StatelessWidget {
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                                   onPressed: () async {
-                                    final confirm = await ConfirmDeleteDialog.show(context);
+                                    final confirm = await ConfirmDeleteDialog.show(context, message: 'Sei sicuro di voler eliminare?\nLo storico degli allenamenti resta disponibile in Analisi.');
                                     if (confirm && context.mounted) {
                                       context.read<WorkoutCubit>().deletePlan(plan.id);
                                     }

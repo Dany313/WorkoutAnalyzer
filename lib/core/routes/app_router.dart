@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/workout/domain/entities/workout_plan.dart';
 import '../../features/workout/domain/entities/workout_session.dart';
 import '../../features/workout/domain/entities/workout_item.dart';
+import '../../features/workout/presentation/pages/analytics_page.dart';
 import '../../features/workout/presentation/pages/workout_plans_page.dart';
 import '../../features/workout/presentation/pages/workout_plan_detail_page.dart';
 import '../../features/workout/presentation/pages/workout_session_page.dart';
@@ -13,6 +14,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/',
       builder: (context, state) => const WorkoutPlansPage(),
+    ),
+    GoRoute(
+      path: '/analytics',
+      builder: (context, state) => const AnalyticsPage(),
     ),
     GoRoute(
       path: '/plan/:id',

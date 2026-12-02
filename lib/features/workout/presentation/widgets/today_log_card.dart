@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
+import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
 import '../../domain/entities/exercise.dart';
 import '../../domain/entities/workout_log.dart';
 import '../../domain/logic/log_prefill.dart';
 import '../../domain/logic/log_queries.dart';
 import '../bloc/workout_log_cubit.dart';
 import 'log_editor.dart';
+import 'log_sheet.dart';
 import 'log_text.dart';
 
 /// Card "Oggi": registra l'esercizio di oggi con i valori già compilati,
-/// oppure mostra la registrazione già fatta con la possibilità di modificarla.
+/// oppure mostra la seduta già fatta con Modifica, Elimina e Nuova seduta
+/// (per registrare un altro giorno).
 class TodayLogCard extends StatefulWidget {
   final Exercise exercise;
   final String planId;
@@ -37,11 +40,9 @@ class TodayLogCard extends StatefulWidget {
 }
 
 class _TodayLogCardState extends State<TodayLogCard> {
-  bool _editing = false;
-
-  Future<void> _save(LogEditorResult r, WorkoutLog? existing) async {
+  Future<void> _save(LogEditorResult r) async {
     final log = WorkoutLog(
-      id: existing?.id ?? const Uuid().v4(),
+      id: const Uuid().v4(),
       exerciseId: widget.exercise.id,
       exerciseName: widget.exercise.name,
       planId: widget.planId,
@@ -50,23 +51,39 @@ class _TodayLogCardState extends State<TodayLogCard> {
       restSeconds: r.restSeconds,
       sets: r.sets,
       note: r.note,
-      createdAt: existing?.createdAt ?? DateTime.now(),
+      createdAt: DateTime.now(),
     );
     final ok = await context.read<WorkoutLogCubit>().save(log);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     if (ok) {
       widget.onDirtyChanged?.call(false);
-      setState(() => _editing = false);
-      final today = isSameDay(r.date, DateTime.now());
-      messenger.showSnackBar(SnackBar(
-        content: Text(today ? 'Allenamento registrato ✓' : 'Registrato per il ${r.date.day}/${r.date.month}'),
-        duration: const Duration(seconds: 2),
+      messenger.showSnackBar(const SnackBar(
+        content: Text('Allenamento registrato ✓'),
+        duration: Duration(seconds: 2),
       ));
     } else {
       messenger.showSnackBar(const SnackBar(content: Text('Errore nel salvataggio, riprova')));
     }
   }
+
+  Future<void> _delete(WorkoutLog log) async {
+    final cubit = context.read<WorkoutLogCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await ConfirmDeleteDialog.show(context, message: 'Eliminare la seduta di oggi?')) return;
+    final ok = await cubit.delete(log.id);
+    messenger.showSnackBar(SnackBar(
+      content: Text(ok ? 'Seduta eliminata' : 'Errore nell’eliminazione, riprova'),
+      duration: const Duration(seconds: 2),
+    ));
+  }
+
+  void _newSession() => showLogSheet(
+        context,
+        exercise: widget.exercise,
+        planId: widget.planId,
+        sessionId: widget.sessionId,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -74,44 +91,58 @@ class _TodayLogCardState extends State<TodayLogCard> {
     final logs = context.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
     final now = DateTime.now();
     final todayLog = logForDay(logs, widget.exercise.id, now);
-    final done = todayLog != null && !_editing;
+    const buttonStyle = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 44)));
 
     Widget body;
-    if (done) {
-      body = Row(
+    if (todayLog != null) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.check_circle, color: theme.colorScheme.primary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Registrato oggi', style: TextStyle(fontWeight: FontWeight.bold)),
-                Text(describeLog(todayLog), style: theme.textTheme.bodyMedium),
-              ],
-            ),
+          Row(
+            children: [
+              Icon(Icons.check_circle, color: theme.colorScheme.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Fatto oggi', style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text(describeLog(todayLog), style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+            ],
           ),
-          TextButton(
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-            onPressed: () => setState(() => _editing = true),
-            child: const Text('Modifica'),
+          const SizedBox(height: 8),
+          Text(
+            'La prossima volta che apri l’esercizio troverai questi valori già pronti.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 4,
+            children: [
+              TextButton.icon(
+                style: buttonStyle,
+                onPressed: () => showLogSheet(context, log: todayLog),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Modifica'),
+              ),
+              TextButton.icon(
+                style: buttonStyle.copyWith(foregroundColor: WidgetStatePropertyAll(theme.colorScheme.error)),
+                onPressed: () => _delete(todayLog),
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('Elimina'),
+              ),
+              TextButton.icon(
+                style: buttonStyle,
+                onPressed: _newSession,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Nuova seduta'),
+              ),
+            ],
           ),
         ],
-      );
-    } else if (todayLog != null) {
-      body = LogEditor(
-        key: ValueKey('edit-${todayLog.id}'),
-        initialSets: todayLog.sets,
-        initialRest: todayLog.restSeconds,
-        initialDate: todayLog.date,
-        initialNote: todayLog.note,
-        saveLabel: 'Salva modifiche',
-        onCancel: () {
-          widget.onDirtyChanged?.call(false);
-          setState(() => _editing = false);
-        },
-        onDirtyChanged: widget.onDirtyChanged,
-        onSave: (r) => _save(r, todayLog),
       );
     } else {
       final last = lastLogForExercise(logs, widget.exercise.name);
@@ -134,7 +165,7 @@ class _TodayLogCardState extends State<TodayLogCard> {
             initialRest: draft.restSeconds,
             initialDate: now,
             onDirtyChanged: widget.onDirtyChanged,
-            onSave: (r) => _save(r, null),
+            onSave: _save,
           ),
         ],
       );

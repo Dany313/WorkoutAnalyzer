@@ -5,6 +5,7 @@ import 'package:workout_analyzer/features/workout/domain/entities/workout_plan.d
 import 'package:workout_analyzer/features/workout/domain/entities/workout_session.dart';
 import 'package:workout_analyzer/features/workout/presentation/pages/workout_item_detail_page.dart';
 import 'package:workout_analyzer/features/workout/presentation/pages/workout_session_page.dart';
+import 'package:workout_analyzer/features/workout/presentation/widgets/log_sheet.dart';
 import '../helpers.dart';
 import 'fakes.dart';
 
@@ -31,7 +32,8 @@ void main() {
     await tester.tap(find.text('Salva'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Registrato oggi'), findsOneWidget);
+    expect(find.text('Fatto oggi'), findsOneWidget);
+    expect(find.text('Nuova seduta'), findsWidgets);
     expect(find.text('3×8 @ 60 kg'), findsWidgets);
     final saved = logs.store.values.single;
     expect(saved.exerciseId, 'ex1');
@@ -136,5 +138,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.check), findsOneWidget);
     expect(find.text('Fatto oggi: 75 kg'), findsOneWidget);
+  });
+
+  testWidgets('la seduta di oggi si elimina dalla card', (tester) async {
+    usePhoneScreen(tester);
+    final now = DateTime.now();
+    final logs = FakeLogRepository([log(DateTime(now.year, now.month, now.day), [(8, 60, null)], id: 'today')]);
+    await pumpApp(
+      tester,
+      WorkoutItemDetailPage(item: session.items.first, planId: 'p1', sessionId: 's1', itemIndex: 0),
+      plans: FakePlanRepository([plan]),
+      logs: logs,
+    );
+    expect(find.text('Fatto oggi'), findsOneWidget);
+    await tester.tap(find.text('Elimina'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Elimina'));
+    await tester.pumpAndSettle();
+    expect(logs.store, isEmpty);
+    expect(find.text('Salva'), findsOneWidget, reason: 'torna il modulo per registrare oggi');
+  });
+
+  testWidgets('Nuova seduta registra un giorno passato senza toccare oggi', (tester) async {
+    usePhoneScreen(tester);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final logs = FakeLogRepository([log(today, [(8, 60, null)], id: 'today')]);
+    await pumpApp(
+      tester,
+      WorkoutItemDetailPage(item: session.items.first, planId: 'p1', sessionId: 's1', itemIndex: 0),
+      plans: FakePlanRepository([plan]),
+      logs: logs,
+    );
+
+    await tester.tap(find.text('Nuova seduta').first);
+    await tester.pumpAndSettle();
+    // Oggi è già registrato: si propone ieri, con la data in cima.
+    expect(find.textContaining('Ieri · '), findsOneWidget);
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+
+    expect(logs.store.length, 2);
+    final added = logs.store.values.firstWhere((l) => l.id != 'today');
+    expect(added.date, today.subtract(const Duration(days: 1)));
+    expect(added.exerciseId, 'ex1');
+  });
+
+  testWidgets('dallo storico si modifica ed elimina una seduta', (tester) async {
+    usePhoneScreen(tester);
+    final past = DateTime.now().subtract(const Duration(days: 5));
+    final logs = FakeLogRepository([log(DateTime(past.year, past.month, past.day), [(8, 50, null)], id: 'old')]);
+    await pumpApp(
+      tester,
+      WorkoutItemDetailPage(item: session.items.first, planId: 'p1', sessionId: 's1', itemIndex: 0),
+      plans: FakePlanRepository([plan]),
+      logs: logs,
+    );
+
+    final row = find.text('1×8 @ 50 kg');
+    await tester.scrollUntilVisible(row, 300, scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text('Modifica seduta'), findsOneWidget);
+    await tester.ensureVisible(find.text('Elimina seduta'));
+    await tester.tap(find.text('Elimina seduta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Elimina'));
+    await tester.pumpAndSettle();
+    expect(logs.store, isEmpty);
+    expect(find.text('Modifica seduta'), findsNothing);
+  });
+
+  test('firstFreeDay salta i giorni già registrati', () {
+    final now = DateTime(2026, 12, 2, 18);
+    final logs = [
+      log(DateTime(2026, 12, 2), [(8, 60, null)], id: 'a'),
+      log(DateTime(2026, 12, 1), [(8, 60, null)], id: 'b'),
+    ];
+    expect(firstFreeDay(logs, 'ex1', now), DateTime(2026, 11, 30));
+    expect(firstFreeDay(logs, 'altro', now), DateTime(2026, 12, 2));
   });
 }

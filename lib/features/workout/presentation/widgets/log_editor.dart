@@ -20,8 +20,8 @@ class LogEditorResult {
   });
 }
 
-/// Editor compatto di una registrazione: una riga per serie (rip, kg, RPE),
-/// recupero, data e nota facoltativa. Tutto è già compilato: si tocca solo
+/// Editor compatto di una registrazione: data (facoltativa, in cima),
+/// una riga per serie (rip, kg, RPE), recupero e nota facoltativa. Tutto è già compilato: si tocca solo
 /// ciò che è cambiato.
 class LogEditor extends StatefulWidget {
   final List<LoggedSet> initialSets;
@@ -35,6 +35,18 @@ class LogEditor extends StatefulWidget {
   /// Avvisa quando i valori diventano diversi da quelli iniziali (o tornano uguali).
   final ValueChanged<bool>? onDirtyChanged;
 
+  /// Mostra in cima la data, modificabile. Se falso la data resta [initialDate].
+  final bool showDate;
+
+  /// Chiamato quando l'utente sceglie un altro giorno.
+  final ValueChanged<DateTime>? onDateChanged;
+
+  /// Giorni selezionabili nel calendario (es. esclude i giorni già registrati).
+  final bool Function(DateTime day)? selectableDay;
+
+  /// Se presente, mostra il pulsante "Elimina".
+  final VoidCallback? onDelete;
+
   const LogEditor({
     super.key,
     required this.initialSets,
@@ -45,6 +57,10 @@ class LogEditor extends StatefulWidget {
     required this.onSave,
     this.onCancel,
     this.onDirtyChanged,
+    this.showDate = false,
+    this.onDateChanged,
+    this.selectableDay,
+    this.onDelete,
   });
 
   @override
@@ -161,8 +177,13 @@ class _LogEditorState extends State<LogEditor> {
       firstDate: DateTime(now.year - 5),
       lastDate: now,
       helpText: 'Data allenamento',
+      selectableDayPredicate: widget.selectableDay == null
+          ? null
+          : (d) => isSameDay(d, _date) || widget.selectableDay!(dayOf(d)),
     );
-    if (picked != null) setState(() => _date = dayOf(picked));
+    if (picked == null || isSameDay(picked, _date)) return;
+    setState(() => _date = dayOf(picked));
+    widget.onDateChanged?.call(_date);
   }
 
   Future<void> _save() async {
@@ -180,11 +201,28 @@ class _LogEditorState extends State<LogEditor> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.color;
-    final isToday = isSameDay(_date, DateTime.now());
+    final now = DateTime.now();
+    final dateLabel = isSameDay(_date, now)
+        ? 'Oggi · ${formatDateWithWeekday(_date)}'
+        : isSameDay(_date, now.subtract(const Duration(days: 1)))
+            ? 'Ieri · ${formatDateWithWeekday(_date)}'
+            : formatDateWithWeekday(_date);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.showDate)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                SizedBox(width: 32, child: Icon(Icons.event, size: 18, color: muted)),
+                Expanded(
+                  child: _ValueChip(label: dateLabel, strong: true, trailingIcon: Icons.edit_calendar, onTap: _pickDate),
+                ),
+              ],
+            ),
+          ),
         for (var i = 0; i < _sets.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
@@ -246,24 +284,6 @@ class _LogEditorState extends State<LogEditor> {
               ),
           ],
         ),
-        Row(
-          children: [
-            Icon(Icons.event, size: 16, color: muted),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                isToday ? 'Oggi' : formatDateWithWeekday(_date),
-                style: TextStyle(color: muted),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            TextButton(
-              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-              onPressed: _pickDate,
-              child: const Text('cambia data'),
-            ),
-          ],
-        ),
         if (_showNote) ...[
           TextField(
             controller: _note,
@@ -299,6 +319,18 @@ class _LogEditorState extends State<LogEditor> {
             ),
           ],
         ),
+        if (widget.onDelete != null) ...[
+          const SizedBox(height: 8),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+              foregroundColor: theme.colorScheme.error,
+            ),
+            onPressed: _saving ? null : widget.onDelete,
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Elimina seduta'),
+          ),
+        ],
       ],
     );
   }
@@ -309,8 +341,15 @@ class _ValueChip extends StatelessWidget {
   final VoidCallback onTap;
   final bool strong;
   final bool faded;
+  final IconData? trailingIcon;
 
-  const _ValueChip({required this.label, required this.onTap, this.strong = false, this.faded = false});
+  const _ValueChip({
+    required this.label,
+    required this.onTap,
+    this.strong = false,
+    this.faded = false,
+    this.trailingIcon,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -327,15 +366,26 @@ class _ValueChip extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 44),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: strong ? FontWeight.bold : FontWeight.w500,
-                color: faded ? theme.textTheme.bodySmall?.color?.withOpacity(0.6) : null,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: strong ? FontWeight.bold : FontWeight.w500,
+                      color: faded ? theme.textTheme.bodySmall?.color?.withOpacity(0.6) : null,
+                    ),
+                  ),
+                ),
+                if (trailingIcon != null) ...[
+                  const SizedBox(width: 8),
+                  Icon(trailingIcon, size: 18, color: theme.colorScheme.primary),
+                ],
+              ],
             ),
           ),
         ),

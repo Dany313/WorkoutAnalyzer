@@ -2,20 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
-import '../../../../core/presentation/widgets/confirm_discard_dialog.dart';
 import '../../../../core/utils/format.dart';
 import '../../domain/entities/workout_log.dart';
 import '../bloc/workout_log_cubit.dart';
-import 'log_editor.dart';
+import 'log_sheet.dart';
 import 'log_text.dart';
 
-/// Storico di un esercizio, dal più recente. Tocca per modificare,
-/// scorri verso sinistra per eliminare.
+/// Storico di un esercizio, dal più recente. Tocca una seduta per
+/// modificarla o eliminarla (o scorri verso sinistra per eliminarla).
 class LogHistoryList extends StatelessWidget {
   /// Dal più vecchio al più recente (verrà mostrato al contrario).
   final List<WorkoutLog> logs;
 
-  const LogHistoryList({super.key, required this.logs});
+  /// Se presente, mostra il pulsante "Nuova seduta" nell'intestazione.
+  final VoidCallback? onAdd;
+
+  const LogHistoryList({super.key, required this.logs, this.onAdd});
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +34,20 @@ class LogHistoryList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                Text('Storico', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                const Spacer(),
-                if (items.isNotEmpty) Text(items.length == 1 ? '1 allenamento' : '${items.length} allenamenti', style: theme.textTheme.bodySmall),
+                Expanded(
+                  child: Text(
+                    items.isEmpty ? 'Storico' : 'Storico (${items.length})',
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (onAdd != null)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                    onPressed: onAdd,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Nuova seduta'),
+                  ),
               ],
             ),
           ),
@@ -43,7 +56,9 @@ class LogHistoryList extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                'Nessun allenamento registrato.',
+                onAdd != null
+                    ? 'Nessuna seduta registrata. Usa la card qui sopra per oggi, o "Nuova seduta" per un giorno passato.'
+                    : 'Nessuna seduta registrata.',
                 style: theme.textTheme.bodyMedium?.copyWith(color: theme.textTheme.bodySmall?.color),
               ),
             ),
@@ -59,7 +74,7 @@ class LogHistoryList extends StatelessWidget {
               ),
               confirmDismiss: (_) => ConfirmDeleteDialog.show(
                 context,
-                message: 'Eliminare l’allenamento del ${formatDate(log.date)}?',
+                message: 'Eliminare la seduta del ${formatDate(log.date)}?',
               ),
               onDismissed: (_) => context.read<WorkoutLogCubit>().delete(log.id),
               child: ListTile(
@@ -69,81 +84,11 @@ class LogHistoryList extends StatelessWidget {
                   [describeLog(log), if (log.note != null) '“${log.note}”'].join('\n'),
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => showLogEditSheet(context, log),
+                onTap: () => showLogSheet(context, log: log),
               ),
             ),
         ],
       ),
     );
   }
-}
-
-/// Modifica una registrazione esistente in un pannello dal basso.
-/// Se ci sono modifiche non salvate, chiudere il pannello chiede conferma.
-Future<void> showLogEditSheet(BuildContext context, WorkoutLog log) {
-  final cubit = context.read<WorkoutLogCubit>();
-  var dirty = false;
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    enableDrag: false,
-    builder: (sheetContext) => StatefulBuilder(
-      builder: (sheetContext, setSheetState) => PopScope(
-        canPop: !dirty,
-        onPopInvoked: (didPop) async {
-          if (didPop) return;
-          if (await confirmDiscard(sheetContext) && sheetContext.mounted) {
-            setSheetState(() => dirty = false);
-            Navigator.pop(sheetContext);
-          }
-        },
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 24,
-            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  log.exerciseName,
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 16),
-                LogEditor(
-                  initialSets: log.sets,
-                  initialRest: log.restSeconds,
-                  initialDate: log.date,
-                  initialNote: log.note,
-                  saveLabel: 'Salva modifiche',
-                  onDirtyChanged: (d) => setSheetState(() => dirty = d),
-                  onCancel: () {
-                    setSheetState(() => dirty = false);
-                    Navigator.pop(sheetContext);
-                  },
-                  onSave: (r) async {
-                    final ok = await cubit.save(log.copyWith(
-                      sets: r.sets,
-                      restSeconds: r.restSeconds,
-                      date: r.date,
-                      note: r.note,
-                    ));
-                    if (ok && sheetContext.mounted) {
-                      setSheetState(() => dirty = false);
-                      Navigator.pop(sheetContext);
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

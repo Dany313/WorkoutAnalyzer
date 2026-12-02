@@ -16,6 +16,7 @@ import '../../domain/entities/workout_log.dart';
 import '../../domain/logic/log_queries.dart';
 import '../widgets/exercise_progress.dart';
 import '../widgets/log_history_list.dart';
+import '../widgets/log_sheet.dart';
 import '../widgets/today_log_card.dart';
 
 class WorkoutItemDetailPage extends StatefulWidget {
@@ -163,7 +164,15 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
             ),
           ),
         ExerciseProgress(key: ValueKey('chart-${chartExercise.id}'), logs: history),
-        LogHistoryList(logs: history),
+        LogHistoryList(
+          logs: history,
+          onAdd: () => showLogSheet(
+            context,
+            exercise: chartExercise,
+            planId: widget.planId,
+            sessionId: widget.sessionId,
+          ),
+        ),
       ],
     );
   }

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 class ConfirmDeleteDialog extends StatelessWidget {
-  const ConfirmDeleteDialog({super.key});
+  final String message;
 
-  static Future<bool> show(BuildContext context) async {
+  const ConfirmDeleteDialog({super.key, this.message = 'Sei sicuro di voler eliminare?'});
+
+  static Future<bool> show(BuildContext context, {String? message}) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => const ConfirmDeleteDialog(),
+      builder: (context) => message == null
+          ? const ConfirmDeleteDialog()
+          : ConfirmDeleteDialog(message: message),
     );
     return result ?? false;
   }
@@ -15,7 +19,7 @@ class ConfirmDeleteDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Conferma eliminazione'),
-      content: const Text('Sei sicuro di voler eliminare?'),
+      content: Text(message),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),

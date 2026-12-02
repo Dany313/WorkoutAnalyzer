@@ -5,19 +5,26 @@ import '../../domain/entities/exercise.dart';
 import '../../domain/entities/exercise_set.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
+import '../../../../core/presentation/widgets/empty_state_widget.dart';
 import '../../../../core/presentation/widgets/number_picker_sheet.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/workout_cubit.dart';
+import '../bloc/workout_log_cubit.dart';
+import '../../domain/entities/workout_log.dart';
+import '../../domain/logic/log_queries.dart';
+import '../widgets/exercise_progress.dart';
+import '../widgets/log_history_list.dart';
+import '../widgets/today_log_card.dart';
 
 class WorkoutItemDetailPage extends StatefulWidget {
   final WorkoutItem item;
   final String planId;
   final String sessionId;
   final int itemIndex;
-  
+
   const WorkoutItemDetailPage({
-    super.key, 
+    super.key,
     required this.item,
     required this.planId,
     required this.sessionId,
@@ -30,6 +37,7 @@ class WorkoutItemDetailPage extends StatefulWidget {
 
 class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
   late WorkoutItem _item;
+  int _selectedSupersetExercise = 0;
 
   @override
   void initState() {
@@ -53,38 +61,117 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
           Navigator.pop(context, _item);
         }
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(_item.map(
-            single: (s) => s.exercise.name,
-            superset: (_) => 'Dettaglio Superserie',
-          )),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => Navigator.pop(context, _item),
+      child: DefaultTabController(
+        length: 2,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(_item.map(
+              single: (s) => s.exercise.name,
+              superset: (_) => 'Superserie',
+            )),
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => Navigator.pop(context, _item),
+            ),
+            bottom: const TabBar(
+              tabs: [
+                Tab(icon: Icon(Icons.fitness_center), text: 'Allenamento'),
+                Tab(icon: Icon(Icons.list_alt), text: 'Scheda'),
+              ],
+            ),
           ),
-        ),
-        body: _item.map(
-          single: (s) => _buildSingleDetail(s.exercise),
-          superset: (s) => _buildSupersetDetail(s.exercises),
+          body: TabBarView(
+            children: [
+              _buildTrainingTab(),
+              _item.map(
+                single: (s) => _buildSingleDetail(s.exercise),
+                superset: (s) => _buildSupersetDetail(s.exercises),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
+  /// Scheda "Allenamento": card Oggi, andamento e storico.
+  Widget _buildTrainingTab() {
+    final allLogs = context.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
+    final exercises = _item.map(single: (s) => [s.exercise], superset: (s) => s.exercises);
+    const padding = EdgeInsets.fromLTRB(16, 16, 16, 32);
+
+    if (exercises.isEmpty) {
+      return ListView(
+        padding: padding,
+        children: const [
+          EmptyStateWidget(
+            icon: Icons.link,
+            title: 'Superserie vuota',
+            message: 'Aggiungi gli esercizi nella scheda "Scheda", poi torna qui per registrarli.',
+          ),
+        ],
+      );
+    }
+
+    final selected = _selectedSupersetExercise.clamp(0, exercises.length - 1);
+    final chartExercise = exercises[selected];
+    final history = logsForExercise(allLogs, chartExercise.name);
+    final description = exercises.length == 1 ? exercises.first.description : '';
+
+    return ListView(
+      padding: padding,
+      children: [
+        if (description.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(description,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).textTheme.bodySmall?.color,
+                    )),
+          ),
+        for (final exercise in exercises)
+          TodayLogCard(
+            key: ValueKey('today-${exercise.id}'),
+            exercise: exercise,
+            planId: widget.planId,
+            sessionId: widget.sessionId,
+            showName: exercises.length > 1,
+          ),
+        if (exercises.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < exercises.length; i++)
+                  ChoiceChip(
+                    label: Text(exercises[i].name),
+                    selected: i == selected,
+                    onSelected: (_) => setState(() => _selectedSupersetExercise = i),
+                  ),
+              ],
+            ),
+          ),
+        ExerciseProgress(key: ValueKey('chart-${chartExercise.id}'), logs: history),
+        LogHistoryList(logs: history),
+      ],
+    );
+  }
+
   void _addNewSet(Exercise exercise, {int? supersetExerciseIndex}) {
     final newSets = List<ExerciseSet>.from(exercise.sets);
-    
+
     ExerciseSet newSet;
     if (newSets.isNotEmpty) {
       newSet = newSets.last;
     } else {
       newSet = const ExerciseSet(reps: 10, weight: 0.0, restTimeSeconds: 90);
     }
-    
+
     newSets.add(newSet);
     final newExercise = exercise.copyWith(sets: newSets);
-    
+
     if (supersetExerciseIndex == null) {
       _updateItem(WorkoutItem.single(exercise: newExercise));
     } else {
@@ -100,9 +187,9 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
     final newSets = List<ExerciseSet>.from(exercise.sets);
     final setToDuplicate = newSets[setIndex];
     newSets.insert(setIndex + 1, setToDuplicate);
-    
+
     final newExercise = exercise.copyWith(sets: newSets);
-    
+
     if (supersetExerciseIndex == null) {
       _updateItem(WorkoutItem.single(exercise: newExercise));
     } else {
@@ -112,21 +199,19 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
         _updateItem(WorkoutItem.superset(exercises: newExercises));
       }
     }
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Serie duplicata!'), duration: Duration(seconds: 1)),
     );
   }
 
   void _editSetStat(
-    Exercise exercise, 
-    int setIndex, 
-    ExerciseSet set, 
-    {
-      int? supersetExerciseIndex,
-      required String statType,
-    }
-  ) {
+    Exercise exercise,
+    int setIndex,
+    ExerciseSet set, {
+    int? supersetExerciseIndex,
+    required String statType,
+  }) {
     double initialValue = 0;
     double minValue = 0;
     double maxValue = 500;
@@ -134,7 +219,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
     double initialStep = 1;
     String title = '';
     String unit = '';
-    
+
     if (statType == 'reps') {
       initialValue = set.reps.toDouble();
       maxValue = 100;
@@ -142,13 +227,6 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
       initialStep = 1.0;
       title = 'Modifica Ripetizioni';
       unit = 'rip';
-    } else if (statType == 'weight') {
-      initialValue = set.weight;
-      maxValue = 500;
-      availableSteps = [0.5, 1.0, 2.5, 5.0, 10.0];
-      initialStep = 1.0;
-      title = 'Modifica Peso';
-      unit = 'kg';
     } else if (statType == 'rest') {
       initialValue = set.restTimeSeconds.toDouble();
       maxValue = 600; // 10 min
@@ -157,7 +235,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
       title = 'Modifica Recupero';
       unit = 'sec';
     }
-    
+
     NumberPickerSheet.show(
       context,
       initialValue: initialValue,
@@ -169,17 +247,15 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
       unit: unit,
       onSaved: (val) {
         final newSets = List<ExerciseSet>.from(exercise.sets);
-        
+
         if (statType == 'reps') {
           newSets[setIndex] = set.copyWith(reps: val.toInt());
-        } else if (statType == 'weight') {
-          newSets[setIndex] = set.copyWith(weight: val);
         } else if (statType == 'rest') {
           newSets[setIndex] = set.copyWith(restTimeSeconds: val.toInt());
         }
-        
+
         final newExercise = exercise.copyWith(sets: newSets);
-        
+
         if (supersetExerciseIndex == null) {
           _updateItem(WorkoutItem.single(exercise: newExercise));
         } else {
@@ -210,9 +286,20 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Serie',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Serie',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    'Ripetizioni e recupero target',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
             TextButton.icon(
               onPressed: () => _addNewSet(exercise),
@@ -269,9 +356,10 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _buildSetStat('${set.reps}', 'Rip', onTap: () => _editSetStat(exercise, setIndex, set, statType: 'reps')),
-                          _buildSetStat('${set.weight}', 'kg', onTap: () => _editSetStat(exercise, setIndex, set, statType: 'weight')),
-                          _buildSetStat('${set.restTimeSeconds}s', 'Rec', onTap: () => _editSetStat(exercise, setIndex, set, statType: 'rest')),
+                          _buildSetStat('${set.reps}', 'Rip',
+                              onTap: () => _editSetStat(exercise, setIndex, set, statType: 'reps')),
+                          _buildSetStat('${set.restTimeSeconds}s', 'Rec',
+                              onTap: () => _editSetStat(exercise, setIndex, set, statType: 'rest')),
                         ],
                       ),
                     ),
@@ -353,7 +441,8 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                             onPressed: () {
-                              _showCreateExerciseBottomSheet(existingExercise: exercise, supersetExerciseIndex: exIndex);
+                              _showCreateExerciseBottomSheet(
+                                  existingExercise: exercise, supersetExerciseIndex: exIndex);
                             },
                           ),
                           const SizedBox(width: 16),
@@ -362,7 +451,9 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                             onPressed: () async {
-                              final confirm = await ConfirmDeleteDialog.show(context);
+                              final confirm = await ConfirmDeleteDialog.show(context,
+                                  message:
+                                      'Sei sicuro di voler eliminare?\nLo storico degli allenamenti resta disponibile in Analisi.');
                               if (confirm && context.mounted) {
                                 final newExercises = List<Exercise>.from(exercises)..removeAt(exIndex);
                                 _updateItem(WorkoutItem.superset(exercises: newExercises));
@@ -411,9 +502,12 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                                       children: [
-                                        _buildSetStat('${set.reps}', 'Rip', onTap: () => _editSetStat(exercise, setIndex, set, supersetExerciseIndex: exIndex, statType: 'reps')),
-                                        _buildSetStat('${set.weight}', 'kg', onTap: () => _editSetStat(exercise, setIndex, set, supersetExerciseIndex: exIndex, statType: 'weight')),
-                                        _buildSetStat('${set.restTimeSeconds}s', 'Rec', onTap: () => _editSetStat(exercise, setIndex, set, supersetExerciseIndex: exIndex, statType: 'rest')),
+                                        _buildSetStat('${set.reps}', 'Rip',
+                                            onTap: () => _editSetStat(exercise, setIndex, set,
+                                                supersetExerciseIndex: exIndex, statType: 'reps')),
+                                        _buildSetStat('${set.restTimeSeconds}s', 'Rec',
+                                            onTap: () => _editSetStat(exercise, setIndex, set,
+                                                supersetExerciseIndex: exIndex, statType: 'rest')),
                                       ],
                                     ),
                                   ),

@@ -1,0 +1,387 @@
+import 'package:flutter/material.dart';
+import '../../../../core/presentation/widgets/number_picker_sheet.dart';
+import '../../../../core/utils/format.dart';
+import '../../domain/entities/workout_log.dart';
+import '../../domain/logic/log_prefill.dart';
+import '../../domain/logic/log_queries.dart';
+
+/// Valori confermati dall'editor.
+class LogEditorResult {
+  final List<LoggedSet> sets;
+  final int restSeconds;
+  final DateTime date;
+  final String? note;
+
+  const LogEditorResult({
+    required this.sets,
+    required this.restSeconds,
+    required this.date,
+    required this.note,
+  });
+}
+
+/// Editor compatto di una registrazione: una riga per serie (rip, kg, RPE),
+/// recupero, data e nota facoltativa. Tutto è già compilato: si tocca solo
+/// ciò che è cambiato.
+class LogEditor extends StatefulWidget {
+  final List<LoggedSet> initialSets;
+  final int initialRest;
+  final DateTime initialDate;
+  final String? initialNote;
+  final String saveLabel;
+  final Future<void> Function(LogEditorResult result) onSave;
+  final VoidCallback? onCancel;
+
+  const LogEditor({
+    super.key,
+    required this.initialSets,
+    required this.initialRest,
+    required this.initialDate,
+    this.initialNote,
+    this.saveLabel = 'Salva',
+    required this.onSave,
+    this.onCancel,
+  });
+
+  @override
+  State<LogEditor> createState() => _LogEditorState();
+}
+
+class _LogEditorState extends State<LogEditor> {
+  late List<LoggedSet> _sets;
+  late int _rest;
+  late DateTime _date;
+  late final TextEditingController _note;
+  late bool _showNote;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _sets = List.of(widget.initialSets);
+    _rest = widget.initialRest;
+    _date = dayOf(widget.initialDate);
+    _note = TextEditingController(text: widget.initialNote ?? '');
+    _showNote = (widget.initialNote ?? '').isNotEmpty;
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _editReps(int i) {
+    NumberPickerSheet.show(
+      context,
+      initialValue: _sets[i].reps.toDouble(),
+      minValue: 0,
+      maxValue: 100,
+      availableSteps: const [1],
+      initialStep: 1,
+      title: 'Ripetizioni serie ${i + 1}',
+      unit: 'rip',
+      onSaved: (v) => setState(() => _sets = propagateReps(_sets, i, v.toInt())),
+    );
+  }
+
+  void _editWeight(int i) {
+    NumberPickerSheet.show(
+      context,
+      initialValue: _sets[i].weight,
+      minValue: 0,
+      maxValue: 500,
+      availableSteps: const [0.5, 1.0, 2.5, 5.0],
+      // Il passo più ampio che non arrotonda il peso attuale.
+      initialStep: _sets[i].weight % 2.5 == 0 ? 2.5 : (_sets[i].weight % 1 == 0 ? 1.0 : 0.5),
+      title: 'Peso serie ${i + 1}',
+      unit: 'kg',
+      onSaved: (v) => setState(() => _sets = propagateWeight(_sets, i, v)),
+    );
+  }
+
+  Future<void> _editRpe(int i) async {
+    final picked = await RpePickerSheet.show(context, current: _sets[i].rpe, setNumber: i + 1);
+    if (picked == null) return;
+    setState(() => _sets[i] = _sets[i].copyWith(rpe: picked.value));
+  }
+
+  void _editRest() {
+    NumberPickerSheet.show(
+      context,
+      initialValue: _rest.toDouble(),
+      minValue: 0,
+      maxValue: 600,
+      availableSteps: const [5, 15, 30],
+      initialStep: _rest % 15 == 0 ? 15 : 5,
+      title: 'Recupero',
+      unit: 's',
+      onSaved: (v) => setState(() => _rest = v.toInt()),
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(now.year - 5),
+      lastDate: now,
+      helpText: 'Data allenamento',
+    );
+    if (picked != null) setState(() => _date = dayOf(picked));
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    await widget.onSave(LogEditorResult(
+      sets: _sets,
+      restSeconds: _rest,
+      date: _date,
+      note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+    ));
+    if (mounted) setState(() => _saving = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.color;
+    final isToday = isSameDay(_date, DateTime.now());
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < _sets.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 32,
+                  child: Text('S${i + 1}', style: TextStyle(fontWeight: FontWeight.bold, color: muted)),
+                ),
+                Expanded(child: _ValueChip(label: '${_sets[i].reps} rip', onTap: () => _editReps(i))),
+                Expanded(
+                    child: _ValueChip(
+                        label: '${formatNumber(_sets[i].weight)} kg', strong: true, onTap: () => _editWeight(i))),
+                Expanded(
+                  child: _ValueChip(
+                    label: _sets[i].rpe == null ? 'RPE –' : 'RPE ${formatNumber(_sets[i].rpe!)}',
+                    faded: _sets[i].rpe == null,
+                    onTap: () => _editRpe(i),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 4),
+          child: Row(
+            children: [
+              SizedBox(width: 32, child: Icon(Icons.timer_outlined, size: 18, color: muted)),
+              Expanded(child: _ValueChip(label: 'Recupero ${formatRest(_rest)}', onTap: _editRest)),
+            ],
+          ),
+        ),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              onPressed: () => setState(() => _sets
+                  .add(_sets.isEmpty ? const LoggedSet(reps: defaultReps, weight: 0) : _sets.last.copyWith(rpe: null))),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Serie'),
+            ),
+            if (_sets.length > 1)
+              TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                onPressed: () => setState(() => _sets.removeLast()),
+                icon: const Icon(Icons.remove, size: 18),
+                label: const Text('Serie'),
+              ),
+            if (!_showNote)
+              TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                onPressed: () => setState(() => _showNote = true),
+                icon: const Icon(Icons.edit_note, size: 18),
+                label: const Text('Nota'),
+              ),
+          ],
+        ),
+        Row(
+          children: [
+            Icon(Icons.event, size: 16, color: muted),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                isToday ? 'Oggi' : formatDateWithWeekday(_date),
+                style: TextStyle(color: muted),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              onPressed: _pickDate,
+              child: const Text('cambia data'),
+            ),
+          ],
+        ),
+        if (_showNote) ...[
+          TextField(
+            controller: _note,
+            decoration: const InputDecoration(hintText: 'Nota (es. spalla fastidiosa)'),
+            textCapitalization: TextCapitalization.sentences,
+            maxLines: 2,
+            minLines: 1,
+          ),
+          const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            if (widget.onCancel != null) ...[
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  onPressed: _saving ? null : widget.onCancel,
+                  child: const Text('Annulla'),
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              flex: 2,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: _saving || _sets.isEmpty ? null : _save,
+                icon: const Icon(Icons.check),
+                label: Text(widget.saveLabel),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ValueChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  final bool strong;
+  final bool faded;
+
+  const _ValueChip({required this.label, required this.onTap, this.strong = false, this.faded = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Material(
+        color: theme.colorScheme.onSurface.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: strong ? FontWeight.bold : FontWeight.w500,
+                color: faded ? theme.textTheme.bodySmall?.color?.withOpacity(0.6) : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Valore scelto nel selettore RPE (null = nessun RPE).
+class RpeChoice {
+  final double? value;
+  const RpeChoice(this.value);
+}
+
+class RpePickerSheet extends StatelessWidget {
+  final double? current;
+  final int setNumber;
+
+  const RpePickerSheet({super.key, required this.current, required this.setNumber});
+
+  static const values = [6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0];
+
+  static const _hints = [
+    ('6', '4+ rip in riserva'),
+    ('7', '3 rip in riserva'),
+    ('8', '2 rip in riserva'),
+    ('9', '1 rip in riserva'),
+    ('10', 'cedimento'),
+  ];
+
+  static Future<RpeChoice?> show(BuildContext context, {required double? current, required int setNumber}) {
+    return showModalBottomSheet<RpeChoice>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => RpePickerSheet(current: current, setNumber: setNumber),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('RPE serie $setNumber',
+                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+            const SizedBox(height: 4),
+            Text('Quanto è stata dura? (facoltativo)',
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.textTheme.bodySmall?.color),
+                textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final v in values)
+                  ChoiceChip(
+                    label: Text(formatNumber(v)),
+                    selected: current == v,
+                    onSelected: (_) => Navigator.pop(context, RpeChoice(v)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            for (final (value, hint) in _hints)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: Text('$value = $hint', style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+              ),
+            const SizedBox(height: 12),
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+              onPressed: () => Navigator.pop(context, const RpeChoice(null)),
+              child: const Text('Nessun RPE'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

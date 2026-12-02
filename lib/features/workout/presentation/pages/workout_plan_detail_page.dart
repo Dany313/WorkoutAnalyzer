@@ -112,7 +112,7 @@ class _WorkoutPlanDetailPageState extends State<WorkoutPlanDetailPage> {
                           IconButton(
                             icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                             onPressed: () async {
-                              final confirm = await ConfirmDeleteDialog.show(context);
+                              final confirm = await ConfirmDeleteDialog.show(context, message: 'Sei sicuro di voler eliminare?\nLo storico degli allenamenti resta disponibile in Analisi.');
                               if (confirm && context.mounted) {
                                 final newSessions =
                                     List<WorkoutSession>.from(_plan.sessions)

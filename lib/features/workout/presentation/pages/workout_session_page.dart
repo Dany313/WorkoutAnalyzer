@@ -10,6 +10,9 @@ import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/workout_cubit.dart';
+import '../bloc/workout_log_cubit.dart';
+import '../../domain/entities/workout_log.dart';
+import '../widgets/exercise_status.dart';
 
 class WorkoutSessionPage extends StatefulWidget {
   final WorkoutSession session;
@@ -94,20 +97,7 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              '${itemIndex + 1}',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
+          _ItemBadge(index: itemIndex, exercise: exercise),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -130,22 +120,8 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.secondary.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '${exercise.sets.length} serie',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.secondary,
-                      ),
-                    ),
-                  ),
+                const SizedBox(height: 6),
+                ExerciseStatusLine(exercise: exercise),
                 ],
               ),
             ),
@@ -161,7 +137,7 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                 IconButton(
                   icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                   onPressed: () async {
-                    final confirm = await ConfirmDeleteDialog.show(context);
+                    final confirm = await ConfirmDeleteDialog.show(context, message: 'Sei sicuro di voler eliminare?\nLo storico degli allenamenti resta disponibile in Analisi.');
                     if (confirm && context.mounted) {
                       _session = _session.copyWith(
                         items: List.from(_session.items)..removeAt(itemIndex),
@@ -178,7 +154,6 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
   }
 
   Widget _buildSupersetCard(List<Exercise> exercises, int itemIndex) {
-    final names = exercises.map((e) => e.name).join(' + ');
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       elevation: 0,
@@ -234,19 +209,25 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                           ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      names.isEmpty ? 'Nessun esercizio' : names,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
+                    if (exercises.isEmpty)
+                      Text(
+                        'Nessun esercizio',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                    for (final exercise in exercises)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: ExerciseStatusLine(exercise: exercise, showName: true),
+                      ),
                   ],
                 ),
               ),
               IconButton(
                 icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                 onPressed: () async {
-                  final confirm = await ConfirmDeleteDialog.show(context);
+                  final confirm = await ConfirmDeleteDialog.show(context, message: 'Sei sicuro di voler eliminare?\nLo storico degli allenamenti resta disponibile in Analisi.');
                   if (confirm && context.mounted) {
                     _session = _session.copyWith(
                       items: List.from(_session.items)..removeAt(itemIndex),
@@ -396,6 +377,34 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Numero dell'esercizio nella seduta, oppure una spunta se già registrato oggi.
+class _ItemBadge extends StatelessWidget {
+  final int index;
+  final Exercise exercise;
+
+  const _ItemBadge({required this.index, required this.exercise});
+
+  @override
+  Widget build(BuildContext context) {
+    final logs = context.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
+    final done = isDoneToday(logs, exercise);
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      width: 44,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: done ? primary : primary.withOpacity(0.1),
+        shape: BoxShape.circle,
+      ),
+      child: done
+          ? Icon(Icons.check, color: Theme.of(context).colorScheme.onPrimary)
+          : Text('${index + 1}', style: TextStyle(color: primary, fontWeight: FontWeight.bold)),
     );
   }
 }

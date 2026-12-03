@@ -11,6 +11,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../utils/workout_import_utils.dart';
 import '../../../../core/presentation/widgets/empty_state_widget.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
+import '../../../../core/presentation/widgets/app_version_text.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
 
 class WorkoutPlansPage extends StatelessWidget {
@@ -42,18 +43,29 @@ class WorkoutPlansPage extends StatelessWidget {
             error: (msg) => Center(child: Text('Errore: $msg')),
             loaded: (plans) {
               if (plans.isEmpty) {
-                return const EmptyStateWidget(
-                  icon: Icons.fitness_center,
-                  title: 'Nessun piano trovato',
-                  message: 'Inizia creando il tuo primo piano di allenamento!',
+                return const Column(
+                  children: [
+                    Expanded(
+                      child: EmptyStateWidget(
+                        icon: Icons.fitness_center,
+                        title: 'Nessun piano trovato',
+                        message: 'Inizia creando il tuo primo piano di allenamento!',
+                      ),
+                    ),
+                    Padding(padding: EdgeInsets.only(bottom: 88), child: AppVersionText()),
+                  ],
                 );
               }
               return LayoutBuilder(
                 builder: (context, constraints) {
                   return ListView.builder(
                     padding: const EdgeInsets.only(top: 16, bottom: 80),
-                    itemCount: plans.length,
+                    itemCount: plans.length + 1,
                     itemBuilder: (context, index) {
+                      // In fondo: la versione installata.
+                      if (index == plans.length) {
+                        return const Padding(padding: EdgeInsets.only(top: 24), child: AppVersionText());
+                      }
                       final plan = plans[index];
                       return AppCard(
                         onTap: () => context.push('/plan/${plan.id}', extra: plan),

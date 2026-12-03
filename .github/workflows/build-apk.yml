@@ -8,6 +8,10 @@ on:
       - '.gitignore'
   workflow_dispatch:
 
+# Serve per creare le Release.
+permissions:
+  contents: write
+
 concurrency:
   group: build-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -21,6 +25,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # serve la storia per le note di rilascio
 
       - uses: actions/setup-java@v4
         with:
@@ -59,17 +65,36 @@ jobs:
           keyPassword=$KEY_PASSWORD
           EOF
 
+      # Versione: il nome (es. 1.2.0) viene da pubspec.yaml, il numero di build
+      # è automatico e sempre crescente (100 + numero dell'esecuzione), così
+      # Android accetta sempre l'aggiornamento.
+      - name: Version
+        id: version
+        run: |
+          NAME=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          BUILD=$((100 + GITHUB_RUN_NUMBER))
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "tag=v$NAME-build$BUILD" >> "$GITHUB_OUTPUT"
+          echo "Versione $NAME (build $BUILD)"
+
       # Solo arm64: APK universale supera i 50 MB consentiti ai bot Telegram.
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm64
+        run: >
+          flutter build apk --release --target-platform android-arm64
+          --build-name=${{ steps.version.outputs.name }}
+          --build-number=${{ steps.version.outputs.build }}
 
       - name: Locate APK
         id: apk
         run: |
-          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
-          SHORT_SHA=${GITHUB_SHA::7}
+          VERSION="${{ steps.version.outputs.name }}-build${{ steps.version.outputs.build }}"
           SRC=build/app/outputs/flutter-apk/app-release.apk
-          DEST="WorkoutAnalyzer-v${VERSION}-${GITHUB_REF_NAME//\//-}-${SHORT_SHA}.apk"
+          if [ "$GITHUB_REF_NAME" = "master" ]; then
+            DEST="WorkoutAnalyzer-${VERSION}.apk"
+          else
+            DEST="WorkoutAnalyzer-${VERSION}-${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::7}.apk"
+          fi
           cp "$SRC" "$DEST"
           echo "path=$DEST" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -80,6 +105,34 @@ jobs:
           name: apk
           path: ${{ steps.apk.outputs.path }}
           retention-days: 14
+
+      # Release solo per master: l'APK si scarica da "Releases" nella pagina del repo.
+      - name: Publish release
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          NAME: ${{ steps.version.outputs.name }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          # Riesecuzione dello stesso build: aggiorna solo l'APK.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${{ steps.apk.outputs.path }}" --clobber
+            exit 0
+          fi
+          PREV=$(git tag --list 'v*-build*' --sort=-creatordate | head -1)
+          if [ -n "$PREV" ]; then
+            CHANGES=$(git log --no-merges --pretty='- %s' "$PREV"..HEAD)
+          else
+            CHANGES=$(git log --no-merges --pretty='- %s' -1)
+          fi
+          printf '## Novità\n\n%s\n\n---\nInstalla l’APK qui sotto sopra l’app esistente: i dati restano.\nCommit %s\n' \
+            "$CHANGES" "${GITHUB_SHA::7}" > notes.md
+          gh release create "$TAG" "${{ steps.apk.outputs.path }}" \
+            --target "$GITHUB_SHA" \
+            --title "WorkoutAnalyzer $NAME (build $BUILD)" \
+            --notes-file notes.md \
+            --latest
 
       - name: Send to Telegram
         if: ${{ env.HAS_TELEGRAM == 'true' }}

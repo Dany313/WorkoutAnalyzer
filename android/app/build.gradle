@@ -80,3 +80,8 @@ android {
 flutter {
     source '../..'
 }
+
+dependencies {
+    // FileProvider per aprire l'APK scaricato con l'installatore.
+    implementation "androidx.core:core:1.13.1"
+}

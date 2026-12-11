@@ -1,6 +1,48 @@
 package com.example.workout_analyzer;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+
 import io.flutter.embedding.android.FlutterActivity;
+import io.flutter.embedding.engine.FlutterEngine;
+import io.flutter.plugin.common.MethodChannel;
 
 public class MainActivity extends FlutterActivity {
+    private static final String UPDATE_CHANNEL = "workout_analyzer/update";
+
+    @Override
+    public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
+        super.configureFlutterEngine(flutterEngine);
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), UPDATE_CHANNEL)
+                .setMethodCallHandler((call, result) -> {
+                    if (!"install".equals(call.method)) {
+                        result.notImplemented();
+                        return;
+                    }
+                    String path = call.argument("path");
+                    File apk = path == null ? null : new File(path);
+                    if (apk == null || !apk.exists()) {
+                        result.error("missing_file", "APK non trovato", null);
+                        return;
+                    }
+                    try {
+                        // Apre l'installatore di Android; la prima volta chiede di
+                        // consentire l'installazione di app da questa sorgente.
+                        Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".updates", apk);
+                        Intent intent = new Intent(Intent.ACTION_VIEW);
+                        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                        result.success(null);
+                    } catch (IllegalArgumentException | ActivityNotFoundException e) {
+                        result.error("install_failed", e.getMessage(), null);
+                    }
+                });
+    }
 }

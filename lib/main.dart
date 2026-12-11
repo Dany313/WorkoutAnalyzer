@@ -6,6 +6,8 @@ import 'core/routes/app_router.dart';
 import 'features/workout/presentation/bloc/workout_cubit.dart';
 import 'features/workout/presentation/bloc/workout_log_cubit.dart';
 import 'core/theme/app_theme.dart';
+import 'features/update/data/update_service.dart';
+import 'features/update/presentation/update_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +24,8 @@ class MyApp extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => di.sl<WorkoutCubit>()..loadPlans()),
         BlocProvider(create: (_) => di.sl<WorkoutLogCubit>()..load()),
+        // All'avvio controlla in silenzio se su GitHub c'è una versione più nuova.
+        BlocProvider(create: (_) => UpdateCubit(service: GitHubUpdateService())..check(silent: true)),
       ],
       child: MaterialApp.router(
         title: 'Workout Analyzer',

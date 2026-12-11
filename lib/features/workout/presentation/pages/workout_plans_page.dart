@@ -12,6 +12,7 @@ import '../../utils/workout_import_utils.dart';
 import '../../../../core/presentation/widgets/empty_state_widget.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
 import '../../../../core/presentation/widgets/app_version_text.dart';
+import '../../../update/presentation/update_banner.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
 
 class WorkoutPlansPage extends StatelessWidget {
@@ -35,104 +36,111 @@ class WorkoutPlansPage extends StatelessWidget {
           ),
         ],
       ),
-      body: BlocBuilder<WorkoutCubit, WorkoutState>(
-        builder: (context, state) {
-          return state.when(
-            initial: () => const Center(child: Text('Inizializzazione...')),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (msg) => Center(child: Text('Errore: $msg')),
-            loaded: (plans) {
-              if (plans.isEmpty) {
-                return const Column(
-                  children: [
-                    Expanded(
-                      child: EmptyStateWidget(
-                        icon: Icons.fitness_center,
-                        title: 'Nessun piano trovato',
-                        message: 'Inizia creando il tuo primo piano di allenamento!',
-                      ),
-                    ),
-                    Padding(padding: EdgeInsets.only(bottom: 88), child: AppVersionText()),
-                  ],
-                );
-              }
-              return LayoutBuilder(
-                builder: (context, constraints) {
-                  return ListView.builder(
-                    padding: const EdgeInsets.only(top: 16, bottom: 80),
-                    itemCount: plans.length + 1,
-                    itemBuilder: (context, index) {
-                      // In fondo: la versione installata.
-                      if (index == plans.length) {
-                        return const Padding(padding: EdgeInsets.only(top: 24), child: AppVersionText());
-                      }
-                      final plan = plans[index];
-                      return AppCard(
-                        onTap: () => context.push('/plan/${plan.id}', extra: plan),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                Icons.assignment,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    plan.name,
-                                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    plan.sessions.length == 1 ? '1 seduta' : '${plan.sessions.length} sedute',
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                          color: Colors.grey.shade600,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
+      body: Column(
+        children: [
+          const UpdateBanner(),
+          Expanded(child: BlocBuilder<WorkoutCubit, WorkoutState>(
+            builder: (context, state) {
+              return state.when(
+                initial: () => const Center(child: Text('Inizializzazione...')),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (msg) => Center(child: Text('Errore: $msg')),
+                loaded: (plans) {
+                  if (plans.isEmpty) {
+                    return const Column(
+                      children: [
+                        Expanded(
+                          child: EmptyStateWidget(
+                            icon: Icons.fitness_center,
+                            title: 'Nessun piano trovato',
+                            message: 'Inizia creando il tuo primo piano di allenamento!',
+                          ),
+                        ),
+                        Padding(padding: EdgeInsets.only(bottom: 88), child: AppVersionText()),
+                      ],
+                    );
+                  }
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      return ListView.builder(
+                        padding: const EdgeInsets.only(top: 16, bottom: 80),
+                        itemCount: plans.length + 1,
+                        itemBuilder: (context, index) {
+                          // In fondo: la versione installata.
+                          if (index == plans.length) {
+                            return const Padding(padding: EdgeInsets.only(top: 24), child: AppVersionText());
+                          }
+                          final plan = plans[index];
+                          return AppCard(
+                            onTap: () => context.push('/plan/${plan.id}', extra: plan),
+                            child: Row(
                               children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit, color: Colors.blueAccent),
-                                  onPressed: () {
-                                    _showPlanBottomSheet(context, existingPlan: plan);
-                                  },
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    Icons.assignment,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
                                 ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                                  onPressed: () async {
-                                    final confirm = await ConfirmDeleteDialog.show(context, message: 'Sei sicuro di voler eliminare?\nLo storico degli allenamenti resta disponibile in Analisi.');
-                                    if (confirm && context.mounted) {
-                                      context.read<WorkoutCubit>().deletePlan(plan.id);
-                                    }
-                                  },
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        plan.name,
+                                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        plan.sessions.length == 1 ? '1 seduta' : '${plan.sessions.length} sedute',
+                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                              color: Colors.grey.shade600,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.edit, color: Colors.blueAccent),
+                                      onPressed: () {
+                                        _showPlanBottomSheet(context, existingPlan: plan);
+                                      },
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                                      onPressed: () async {
+                                        final confirm = await ConfirmDeleteDialog.show(context,
+                                            message:
+                                                'Sei sicuro di voler eliminare?\nLo storico degli allenamenti resta disponibile in Analisi.');
+                                        if (confirm && context.mounted) {
+                                          context.read<WorkoutCubit>().deletePlan(plan.id);
+                                        }
+                                      },
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                          ],
-                        ),
+                          );
+                        },
                       );
                     },
                   );
                 },
               );
             },
-          );
-        },
+          )),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showPlanBottomSheet(context),
@@ -145,7 +153,7 @@ class WorkoutPlansPage extends StatelessWidget {
   void _showPlanBottomSheet(BuildContext context, {WorkoutPlan? existingPlan}) {
     final isEditing = existingPlan != null;
     final controller = TextEditingController(text: existingPlan?.name ?? '');
-    
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -270,7 +278,7 @@ class WorkoutPlansPage extends StatelessWidget {
       final jsonData = jsonDecode(jsonString);
       final importedPlan = WorkoutPlan.fromJson(jsonData);
       final newPlan = clonePlanWithNewIds(importedPlan);
-      
+
       context.read<WorkoutCubit>().savePlan(newPlan);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Piano importato con successo!')),

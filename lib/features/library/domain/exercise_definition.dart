@@ -48,6 +48,9 @@ abstract class ExerciseDefinition with _$ExerciseDefinition {
     @Default([]) List<MuscleGroup> secondaryMuscles,
     @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
 
+    /// Nota fissa (FR-06): regolazioni, presa, attenzioni. Vale in tutte le schede.
+    String? note,
+
     /// Progressione (FR-03), valida in tutte le schede.
     @Default(2.5) double weightIncrement,
     @Default(true) bool progressionEnabled,

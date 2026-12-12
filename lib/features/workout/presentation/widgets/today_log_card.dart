@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../library/presentation/fixed_note.dart';
 import '../../../library/domain/exercise_definition.dart';
 import '../../../library/domain/library_logic.dart';
 import '../../../library/presentation/library_cubit.dart';
@@ -33,6 +34,9 @@ class TodayLogCard extends StatefulWidget {
   /// Avvisa la pagina quando ci sono valori modificati ma non salvati.
   final ValueChanged<bool>? onDirtyChanged;
 
+  /// Note mostrate sotto il nome (superserie).
+  final Widget? notes;
+
   const TodayLogCard({
     super.key,
     required this.exercise,
@@ -40,6 +44,7 @@ class TodayLogCard extends StatefulWidget {
     required this.sessionId,
     this.showName = false,
     this.onDirtyChanged,
+    this.notes,
   });
 
   @override
@@ -136,6 +141,9 @@ class _TodayLogCardState extends State<TodayLogCard> {
                   children: [
                     const Text('Fatto oggi', style: TextStyle(fontWeight: FontWeight.bold)),
                     Text(describeLog(todayLog), style: theme.textTheme.bodyMedium),
+                    if (todayLog.note?.trim().isNotEmpty ?? false)
+                      Text(todayLog.note!.trim(),
+                          style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
                   ],
                 ),
               ),
@@ -176,6 +184,8 @@ class _TodayLogCardState extends State<TodayLogCard> {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (last != null)
+            LastNoteRow(definitionId: widget.exercise.definitionId, note: last.note, date: last.date),
           if (!suggestion.isNone)
             ProgressionBox(
               suggestion: suggestion,
@@ -217,6 +227,7 @@ class _TodayLogCardState extends State<TodayLogCard> {
             widget.showName ? widget.exercise.name : 'Oggi',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
+          if (widget.notes != null) ...[const SizedBox(height: 8), widget.notes!],
           const SizedBox(height: 12),
           RestTimerControl(
             exerciseId: widget.exercise.id,

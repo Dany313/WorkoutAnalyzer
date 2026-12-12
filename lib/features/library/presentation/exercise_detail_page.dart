@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/presentation/widgets/confirm_discard_dialog.dart';
+import 'fixed_note.dart';
 import '../../workout/domain/entities/exercise.dart';
 import '../../workout/presentation/widgets/progression_settings.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -66,6 +68,7 @@ class ExerciseDetailPage extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
         children: [
           _HeaderCard(definition: def),
+          _NoteCard(definitionId: def.id),
           ExerciseProgress(logs: history),
           AppCard(
             margin: const EdgeInsets.only(bottom: 16),
@@ -399,4 +402,46 @@ class _RenameDialogState extends State<_RenameDialog> {
           FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Salva')),
         ],
       );
+}
+
+
+/// Card "Nota" (FR-06 §5.4); chiede conferma se si esce con modifiche non salvate.
+class _NoteCard extends StatefulWidget {
+  final String definitionId;
+  const _NoteCard({required this.definitionId});
+
+  @override
+  State<_NoteCard> createState() => _NoteCardState();
+}
+
+class _NoteCardState extends State<_NoteCard> {
+  bool _dirty = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        if (await confirmDiscard(context,
+            message: 'Hai modificato la nota ma non hai premuto "Salva". Uscire senza salvare?')) {
+          setState(() => _dirty = false);
+          navigator.pop();
+        }
+      },
+      child: AppCard(
+        margin: const EdgeInsets.only(bottom: 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Nota', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          FixedNoteBox(
+            definitionId: widget.definitionId,
+            onDirtyChanged: (dirty) => setState(() => _dirty = dirty),
+          ),
+        ]),
+      ),
+    );
+  }
 }

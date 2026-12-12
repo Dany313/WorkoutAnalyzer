@@ -14,6 +14,7 @@ import '../bloc/workout_log_cubit.dart';
 import '../../domain/entities/workout_log.dart';
 import '../widgets/exercise_status.dart';
 import '../../../library/domain/exercise_definition.dart';
+import '../../../library/domain/notes.dart';
 import '../../../library/presentation/library_cubit.dart';
 import '../../../library/presentation/edit_exercise_sheet.dart';
 import '../../../library/presentation/exercise_picker_sheet.dart';
@@ -370,17 +371,27 @@ class _ItemBadge extends StatelessWidget {
 }
 
 
-/// Muscolo principale sotto il nome dell'esercizio (se indicato).
+/// Sotto il nome dell'esercizio: muscolo principale e prima riga della nota fissa.
 class _PrimaryMuscle extends StatelessWidget {
   final String? definitionId;
   const _PrimaryMuscle({required this.definitionId});
 
   @override
   Widget build(BuildContext context) {
-    final muscle = context.select<LibraryCubit, MuscleGroup?>(
-        (c) => definitionId == null ? null : c.state.byId[definitionId]?.primaryMuscle);
-    if (muscle == null) return const SizedBox.shrink();
-    return Text(muscle.label, style: Theme.of(context).textTheme.bodySmall);
+    final def = context.select<LibraryCubit, ExerciseDefinition?>(
+        (c) => definitionId == null ? null : c.state.byId[definitionId]);
+    final muscle = def?.primaryMuscle;
+    final note = def?.note == null ? null : firstLine(def!.note!);
+    final style = Theme.of(context).textTheme.bodySmall;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (muscle != null) Text(muscle.label, style: style),
+      if (note != null && note.isNotEmpty)
+        Row(children: [
+          Icon(Icons.push_pin_outlined, size: 14, color: style?.color),
+          const SizedBox(width: 4),
+          Expanded(child: Text(note, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ]),
+    ]);
   }
 }
 

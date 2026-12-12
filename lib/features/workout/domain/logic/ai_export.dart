@@ -31,14 +31,16 @@ String _setsTarget(Exercise planExercise, List<WorkoutLog> logs, DateTime now, M
   final exercise = withLibrarySettings(planExercise, defs);
   final muscle = defs[exercise.definitionId]?.primaryMuscle;
   final name = muscle == null ? exercise.name : '${exercise.name} (${muscle.label.toLowerCase()})';
+  final note = defs[exercise.definitionId]?.note;
+  final noteText = note == null ? '' : '; nota fissa: ${note.replaceAll('\n', ' / ')}';
   final sets = exercise.sets;
-  if (sets.isEmpty) return '$name: nessuna serie impostata';
+  if (sets.isEmpty) return '$name: nessuna serie impostata$noteText';
   final reps = sets.map((s) => s.repsLabel).toList();
   final allSame = reps.every((r) => r == reps.first);
   final repsText = allSame ? '${sets.length}×${reps.first}' : '${sets.length} serie da ${reps.join('/')} rip';
   final next = suggestNext(exercise, logsForExercise(logs, exercise.name, definitionId: exercise.definitionId), now: now);
   final nextText = next.isNone ? '' : '; prossimo passo suggerito dall\'app: ${next.title}';
-  return '$name: $repsText, recupero ${formatRest(sets.first.restTimeSeconds)}$nextText';
+  return '$name: $repsText, recupero ${formatRest(sets.first.restTimeSeconds)}$nextText$noteText';
 }
 
 String _loggedSet(LoggedSet s) {

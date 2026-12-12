@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../library/presentation/fixed_note.dart';
 import 'package:uuid/uuid.dart';
 import '../../domain/entities/workout_item.dart';
 import '../../domain/entities/exercise.dart';
@@ -129,26 +130,28 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
     final selected = _selectedSupersetExercise.clamp(0, exercises.length - 1);
     final chartExercise = exercises[selected];
     final history = logsForExercise(allLogs, chartExercise.name, definitionId: chartExercise.definitionId);
-    final description = exercises.length == 1 ? exercises.first.description : '';
+    final isSuperset = exercises.length > 1;
+    ExerciseNotes notesOf(Exercise e) => ExerciseNotes(
+          key: ValueKey('notes-${e.id}'),
+          definitionId: e.definitionId,
+          description: e.description,
+          compact: isSuperset,
+          onDirtyChanged: (dirty) =>
+              setState(() => dirty ? _unsaved.add('note-${e.id}') : _unsaved.remove('note-${e.id}')),
+        );
 
     return ListView(
       padding: padding,
       children: [
-        if (description.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(description,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).textTheme.bodySmall?.color,
-                    )),
-          ),
+        if (!isSuperset) Padding(padding: const EdgeInsets.only(bottom: 12), child: notesOf(exercises.first)),
         for (final exercise in exercises)
           TodayLogCard(
             key: ValueKey('today-${exercise.id}'),
             exercise: exercise,
             planId: widget.planId,
             sessionId: widget.sessionId,
-            showName: exercises.length > 1,
+            showName: isSuperset,
+            notes: isSuperset ? notesOf(exercise) : null,
             onDirtyChanged: (dirty) => setState(() => dirty ? _unsaved.add(exercise.id) : _unsaved.remove(exercise.id)),
           ),
         if (exercises.length > 1)

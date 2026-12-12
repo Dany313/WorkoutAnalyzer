@@ -47,6 +47,9 @@ class LogEditor extends StatefulWidget {
   /// Se presente, mostra il pulsante "Elimina".
   final VoidCallback? onDelete;
 
+  /// Avvisa quando cambia il recupero (usato dal timer).
+  final ValueChanged<int>? onRestChanged;
+
   const LogEditor({
     super.key,
     required this.initialSets,
@@ -61,6 +64,7 @@ class LogEditor extends StatefulWidget {
     this.onDateChanged,
     this.selectableDay,
     this.onDelete,
+    this.onRestChanged,
   });
 
   @override
@@ -165,7 +169,10 @@ class _LogEditorState extends State<LogEditor> {
       initialStep: _rest % 15 == 0 ? 15 : 5,
       title: 'Recupero',
       unit: 's',
-      onSaved: (v) => setState(() => _rest = v.toInt()),
+      onSaved: (v) {
+        setState(() => _rest = v.toInt());
+        widget.onRestChanged?.call(_rest);
+      },
     );
   }
 

@@ -8,6 +8,7 @@ import '../../domain/entities/workout_log.dart';
 import '../../domain/logic/log_prefill.dart';
 import '../../domain/logic/log_queries.dart';
 import '../bloc/workout_log_cubit.dart';
+import '../../../timer/rest_timer_widgets.dart';
 import 'log_editor.dart';
 import 'log_sheet.dart';
 import 'log_text.dart';
@@ -40,6 +41,8 @@ class TodayLogCard extends StatefulWidget {
 }
 
 class _TodayLogCardState extends State<TodayLogCard> {
+  /// Recupero cambiato nel modulo e non ancora salvato.
+  int? _editedRest;
   Future<void> _save(LogEditorResult r) async {
     final log = WorkoutLog(
       id: const Uuid().v4(),
@@ -58,6 +61,7 @@ class _TodayLogCardState extends State<TodayLogCard> {
     final messenger = ScaffoldMessenger.of(context);
     if (ok) {
       widget.onDirtyChanged?.call(false);
+      setState(() => _editedRest = null);
       messenger.showSnackBar(const SnackBar(
         content: Text('Allenamento registrato ✓'),
         duration: Duration(seconds: 2),
@@ -92,6 +96,10 @@ class _TodayLogCardState extends State<TodayLogCard> {
     final now = DateTime.now();
     final todayLog = logForDay(logs, widget.exercise.id, now);
     const buttonStyle = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 44)));
+
+    final last = lastLogForExercise(logs, widget.exercise.name);
+    final draft = prefillDraft(widget.exercise, last);
+    final restSeconds = todayLog?.restSeconds ?? _editedRest ?? draft.restSeconds;
 
     Widget body;
     if (todayLog != null) {
@@ -145,8 +153,6 @@ class _TodayLogCardState extends State<TodayLogCard> {
         ],
       );
     } else {
-      final last = lastLogForExercise(logs, widget.exercise.name);
-      final draft = prefillDraft(widget.exercise, last);
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -164,7 +170,11 @@ class _TodayLogCardState extends State<TodayLogCard> {
             initialSets: draft.sets,
             initialRest: draft.restSeconds,
             initialDate: now,
-            onDirtyChanged: widget.onDirtyChanged,
+            onDirtyChanged: (dirty) {
+              if (!dirty && _editedRest != null) setState(() => _editedRest = null);
+              widget.onDirtyChanged?.call(dirty);
+            },
+            onRestChanged: (s) => setState(() => _editedRest = s),
             onSave: _save,
           ),
         ],
@@ -179,6 +189,12 @@ class _TodayLogCardState extends State<TodayLogCard> {
           Text(
             widget.showName ? widget.exercise.name : 'Oggi',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          RestTimerControl(
+            exerciseId: widget.exercise.id,
+            exerciseName: widget.exercise.name,
+            restSeconds: restSeconds,
           ),
           const SizedBox(height: 12),
           body,

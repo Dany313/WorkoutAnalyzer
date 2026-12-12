@@ -6,6 +6,9 @@ import 'core/routes/app_router.dart';
 import 'features/workout/presentation/bloc/workout_cubit.dart';
 import 'features/workout/presentation/bloc/workout_log_cubit.dart';
 import 'core/theme/app_theme.dart';
+import 'features/timer/rest_timer_cubit.dart';
+import 'features/timer/rest_timer_platform.dart';
+import 'features/timer/rest_timer_widgets.dart';
 import 'features/update/data/update_service.dart';
 import 'features/update/presentation/update_cubit.dart';
 
@@ -26,6 +29,8 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (_) => di.sl<WorkoutLogCubit>()..load()),
         // All'avvio controlla in silenzio se su GitHub c'è una versione più nuova.
         BlocProvider(create: (_) => UpdateCubit(service: GitHubUpdateService())..check(silent: true)),
+        // Timer di recupero: vivono qui, così restano attivi cambiando pagina.
+        BlocProvider(create: (_) => RestTimerCubit(platform: AndroidRestTimerPlatform())),
       ],
       child: MaterialApp.router(
         title: 'Workout Analyzer',
@@ -36,6 +41,8 @@ class MyApp extends StatelessWidget {
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.system,
         routerConfig: appRouter,
+        // Barra dei timer attivi in fondo a tutte le pagine.
+        builder: (context, child) => RestTimerBarHost(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

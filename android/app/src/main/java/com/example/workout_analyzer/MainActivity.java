@@ -15,10 +15,28 @@ import io.flutter.plugin.common.MethodChannel;
 
 public class MainActivity extends FlutterActivity {
     private static final String UPDATE_CHANNEL = "workout_analyzer/update";
+    private static final String TIMER_CHANNEL = "workout_analyzer/timer";
+
+    /** Usato dal timer: con l'app in primo piano la notifica non serve. */
+    static volatile boolean isInForeground = false;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        isInForeground = true;
+    }
+
+    @Override
+    protected void onPause() {
+        isInForeground = false;
+        super.onPause();
+    }
 
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         super.configureFlutterEngine(flutterEngine);
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), TIMER_CHANNEL)
+                .setMethodCallHandler(new RestTimerPlugin(this));
         new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), UPDATE_CHANNEL)
                 .setMethodCallHandler((call, result) -> {
                     if (!"install".equals(call.method)) {

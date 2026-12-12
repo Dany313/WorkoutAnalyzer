@@ -25,10 +25,7 @@ class ExerciseStatusLine extends StatelessWidget {
     final logs = context.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
     final today = logForDay(logs, exercise.id, DateTime.now());
     final last = today ?? lastLogForExercise(logs, exercise.name);
-    final target = describePlanTarget(
-      exercise.sets.map((s) => s.reps).toList(),
-      exercise.sets.isEmpty ? 0 : exercise.sets.first.restTimeSeconds,
-    );
+    final target = describePlanTarget(exercise.sets);
 
     String? lastText;
     if (last != null) {

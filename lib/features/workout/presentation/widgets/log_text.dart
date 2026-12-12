@@ -1,4 +1,5 @@
 import '../../../../core/utils/format.dart';
+import '../../domain/entities/exercise_set.dart';
 import '../../domain/entities/workout_log.dart';
 import '../../domain/logic/workout_stats.dart';
 
@@ -21,10 +22,16 @@ String describeLog(WorkoutLog log) {
   return rpe == null ? base : '$base · RPE ${formatNumber((rpe * 2).roundToDouble() / 2)}';
 }
 
-/// Target della scheda: "4×8 · rec 90 s" oppure "4 serie (8/8/6/6) · rec 90 s".
-String describePlanTarget(List<int> reps, int restSeconds) {
-  if (reps.isEmpty) return 'Nessuna serie impostata';
-  final allSame = reps.every((r) => r == reps.first);
-  final sets = allSame ? '${reps.length}×${reps.first}' : '${reps.length} serie (${reps.join('/')})';
-  return '$sets · rec ${formatRest(restSeconds)}';
+/// Serie target: "4×8", "3×8–12" oppure "3 serie (8–12/8–12/6–8)".
+String describeTargetSets(List<ExerciseSet> sets) {
+  final labels = sets.map((s) => s.repsLabel).toList();
+  final allSame = labels.every((l) => l == labels.first);
+  return allSame ? '${labels.length}×${labels.first}' : '${labels.length} serie (${labels.join('/')})';
+}
+
+/// Target della scheda: "4×8 · rec 90 s", "3×8–12 · rec 2 min"
+/// oppure "4 serie (8/8/6/6) · rec 90 s".
+String describePlanTarget(List<ExerciseSet> sets) {
+  if (sets.isEmpty) return 'Nessuna serie impostata';
+  return '${describeTargetSets(sets)} · rec ${formatRest(sets.first.restTimeSeconds)}';
 }

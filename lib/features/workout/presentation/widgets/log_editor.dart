@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../core/presentation/widgets/number_picker_sheet.dart';
 import '../../../../core/utils/format.dart';
+import '../../domain/entities/exercise_set.dart';
 import '../../domain/entities/workout_log.dart';
 import '../../domain/logic/log_prefill.dart';
 import '../../domain/logic/log_queries.dart';
+import 'log_text.dart';
 
 /// Valori confermati dall'editor.
 class LogEditorResult {
@@ -50,6 +52,10 @@ class LogEditor extends StatefulWidget {
   /// Avvisa quando cambia il recupero (usato dal timer).
   final ValueChanged<int>? onRestChanged;
 
+  /// Serie target della scheda: con un intervallo (es. 8–12) l'editor mostra
+  /// l'obiettivo e segnala le ripetizioni sotto il minimo o al massimo.
+  final List<ExerciseSet> targets;
+
   const LogEditor({
     super.key,
     required this.initialSets,
@@ -65,6 +71,7 @@ class LogEditor extends StatefulWidget {
     this.selectableDay,
     this.onDelete,
     this.onRestChanged,
+    this.targets = const [],
   });
 
   @override
@@ -204,11 +211,19 @@ class _LogEditorState extends State<LogEditor> {
     if (mounted) setState(() => _saving = false);
   }
 
+  /// Target della serie [i] (le serie in più usano l'ultimo), se è un intervallo.
+  ExerciseSet? _rangeFor(int i) {
+    if (widget.targets.isEmpty) return null;
+    final t = i < widget.targets.length ? widget.targets[i] : widget.targets.last;
+    return t.isRange ? t : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.color;
     final now = DateTime.now();
+    final hasRange = widget.targets.any((t) => t.isRange);
     final dateLabel = isSameDay(_date, now)
         ? 'Oggi · ${formatDateWithWeekday(_date)}'
         : isSameDay(_date, now.subtract(const Duration(days: 1)))
@@ -230,6 +245,11 @@ class _LogEditorState extends State<LogEditor> {
               ],
             ),
           ),
+        if (hasRange)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text('Obiettivo: ${describeTargetSets(widget.targets)}', style: theme.textTheme.bodySmall),
+          ),
         for (var i = 0; i < _sets.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
@@ -239,7 +259,7 @@ class _LogEditorState extends State<LogEditor> {
                   width: 32,
                   child: Text('S${i + 1}', style: TextStyle(fontWeight: FontWeight.bold, color: muted)),
                 ),
-                Expanded(child: _ValueChip(label: '${_sets[i].reps} rip', onTap: () => _editReps(i))),
+                Expanded(child: _repsChip(i, theme)),
                 Expanded(
                     child: _ValueChip(
                         label: '${formatNumber(_sets[i].weight)} kg', strong: true, onTap: () => _editWeight(i))),
@@ -343,12 +363,31 @@ class _LogEditorState extends State<LogEditor> {
   }
 }
 
+extension on _LogEditorState {
+  /// Ripetizioni con il segnale dell'intervallo: ambra sotto il minimo,
+  /// ▲ al massimo (pronto a salire di peso), nulla dentro l'intervallo.
+  Widget _repsChip(int i, ThemeData theme) {
+    final range = _rangeFor(i);
+    final reps = _sets[i].reps;
+    final below = range != null && reps < range.reps;
+    final atTop = range != null && reps >= range.maxReps!;
+    return _ValueChip(
+      label: '$reps rip',
+      color: below ? const Color(0xFFB26A00) : null,
+      suffix: atTop ? Text(' ▲', style: TextStyle(color: theme.colorScheme.primary, fontSize: 13)) : null,
+      onTap: () => _editReps(i),
+    );
+  }
+}
+
 class _ValueChip extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool strong;
   final bool faded;
   final IconData? trailingIcon;
+  final Color? color;
+  final Widget? suffix;
 
   const _ValueChip({
     required this.label,
@@ -356,6 +395,8 @@ class _ValueChip extends StatelessWidget {
     this.strong = false,
     this.faded = false,
     this.trailingIcon,
+    this.color,
+    this.suffix,
   });
 
   @override
@@ -384,10 +425,11 @@ class _ValueChip extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: strong ? FontWeight.bold : FontWeight.w500,
-                      color: faded ? theme.textTheme.bodySmall?.color?.withOpacity(0.6) : null,
+                      color: color ?? (faded ? theme.textTheme.bodySmall?.color?.withOpacity(0.6) : null),
                     ),
                   ),
                 ),
+                if (suffix != null) suffix!,
                 if (trailingIcon != null) ...[
                   const SizedBox(width: 8),
                   Icon(trailingIcon, size: 18, color: theme.colorScheme.primary),

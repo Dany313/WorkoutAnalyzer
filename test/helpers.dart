@@ -2,12 +2,18 @@ import 'package:workout_analyzer/features/workout/domain/entities/exercise.dart'
 import 'package:workout_analyzer/features/workout/domain/entities/exercise_set.dart';
 import 'package:workout_analyzer/features/workout/domain/entities/workout_log.dart';
 
-Exercise exercise({String id = 'ex1', String name = 'Panca piana', List<int> reps = const [8, 8, 8, 8], double weight = 0, int rest = 90}) =>
+Exercise exercise(
+        {String id = 'ex1',
+        String name = 'Panca piana',
+        List<int> reps = const [8, 8, 8, 8],
+        int? maxReps,
+        double weight = 0,
+        int rest = 90}) =>
     Exercise(
       id: id,
       name: name,
       description: '',
-      sets: [for (final r in reps) ExerciseSet(reps: r, weight: weight, restTimeSeconds: rest)],
+      sets: [for (final r in reps) ExerciseSet(reps: r, maxReps: maxReps, weight: weight, restTimeSeconds: rest)],
     );
 
 WorkoutLog log(

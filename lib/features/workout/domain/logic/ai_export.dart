@@ -26,7 +26,7 @@ Basati solo sui dati forniti, senza inventarne. Se i dati non bastano per una va
 String _setsTarget(Exercise exercise) {
   final sets = exercise.sets;
   if (sets.isEmpty) return '${exercise.name}: nessuna serie impostata';
-  final reps = sets.map((s) => s.reps).toList();
+  final reps = sets.map((s) => s.repsLabel).toList();
   final allSame = reps.every((r) => r == reps.first);
   final repsText = allSame ? '${sets.length}×${reps.first}' : '${sets.length} serie da ${reps.join('/')} rip';
   return '${exercise.name}: $repsText, recupero ${formatRest(sets.first.restTimeSeconds)}';

@@ -13,7 +13,10 @@ class LogDraft {
 }
 
 /// Precompila una nuova registrazione:
-/// - ripetizioni e numero di serie dalla scheda (il target da raggiungere);
+/// - numero di serie dalla scheda;
+/// - ripetizioni: il target fisso della scheda; con un intervallo (es. 8–12)
+///   quelle fatte l'ultima volta in quella serie, limitate all'intervallo,
+///   oppure il minimo se non c'è storico;
 /// - peso dall'ultima registrazione, oppure dal vecchio peso della scheda;
 /// - recupero dall'ultima registrazione, oppure dalla scheda.
 /// L'RPE parte sempre vuoto.
@@ -37,12 +40,13 @@ LogDraft prefillDraft(Exercise exercise, WorkoutLog? lastLog) {
   for (var i = 0; i < planSets.length; i++) {
     final planSet = planSets[i];
     double weight = planSet.weight;
+    var reps = planSet.reps;
     if (lastLog != null && lastLog.sets.isNotEmpty) {
-      weight = i < lastLog.sets.length
-          ? lastLog.sets[i].weight
-          : lastLog.sets.last.weight;
+      final previous = i < lastLog.sets.length ? lastLog.sets[i] : lastLog.sets.last;
+      weight = previous.weight;
+      if (planSet.isRange) reps = previous.reps.clamp(planSet.reps, planSet.maxReps!);
     }
-    sets.add(LoggedSet(reps: planSet.reps, weight: weight));
+    sets.add(LoggedSet(reps: reps, weight: weight));
   }
 
   return LogDraft(

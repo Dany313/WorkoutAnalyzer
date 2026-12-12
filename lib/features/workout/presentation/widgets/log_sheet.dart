@@ -174,6 +174,7 @@ class _LogSheetState extends State<_LogSheet> {
         initialDate: _newDate,
         showDate: true,
         onDateChanged: _onDateChanged,
+        targets: widget.exercise!.sets,
         onDirtyChanged: (d) => setState(() => _dirty = d),
         onCancel: _close,
         onSave: _save,

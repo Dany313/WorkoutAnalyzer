@@ -15,7 +15,11 @@ T _$identity<T>(T value) => value;
 
 /// @nodoc
 mixin _$ExerciseSet {
+  /// Ripetizioni target fisse, oppure il minimo dell'intervallo.
   int get reps;
+
+  /// Massimo dell'intervallo (es. 12 in "8–12"); null = target fisso.
+  int? get maxReps;
 
   /// Non più mostrato nella scheda: serve solo a precompilare
   /// la prima registrazione delle schede create prima dello storico.
@@ -38,6 +42,7 @@ mixin _$ExerciseSet {
         (other.runtimeType == runtimeType &&
             other is ExerciseSet &&
             (identical(other.reps, reps) || other.reps == reps) &&
+            (identical(other.maxReps, maxReps) || other.maxReps == maxReps) &&
             (identical(other.weight, weight) || other.weight == weight) &&
             (identical(other.restTimeSeconds, restTimeSeconds) ||
                 other.restTimeSeconds == restTimeSeconds));
@@ -45,11 +50,12 @@ mixin _$ExerciseSet {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, reps, weight, restTimeSeconds);
+  int get hashCode =>
+      Object.hash(runtimeType, reps, maxReps, weight, restTimeSeconds);
 
   @override
   String toString() {
-    return 'ExerciseSet(reps: $reps, weight: $weight, restTimeSeconds: $restTimeSeconds)';
+    return 'ExerciseSet(reps: $reps, maxReps: $maxReps, weight: $weight, restTimeSeconds: $restTimeSeconds)';
   }
 }
 
@@ -59,7 +65,7 @@ abstract mixin class $ExerciseSetCopyWith<$Res> {
           ExerciseSet value, $Res Function(ExerciseSet) _then) =
       _$ExerciseSetCopyWithImpl;
   @useResult
-  $Res call({int reps, double weight, int restTimeSeconds});
+  $Res call({int reps, int? maxReps, double weight, int restTimeSeconds});
 }
 
 /// @nodoc
@@ -75,6 +81,7 @@ class _$ExerciseSetCopyWithImpl<$Res> implements $ExerciseSetCopyWith<$Res> {
   @override
   $Res call({
     Object? reps = null,
+    Object? maxReps = freezed,
     Object? weight = null,
     Object? restTimeSeconds = null,
   }) {
@@ -83,6 +90,10 @@ class _$ExerciseSetCopyWithImpl<$Res> implements $ExerciseSetCopyWith<$Res> {
           ? _self.reps
           : reps // ignore: cast_nullable_to_non_nullable
               as int,
+      maxReps: freezed == maxReps
+          ? _self.maxReps
+          : maxReps // ignore: cast_nullable_to_non_nullable
+              as int?,
       weight: null == weight
           ? _self.weight
           : weight // ignore: cast_nullable_to_non_nullable
@@ -188,13 +199,16 @@ extension ExerciseSetPatterns on ExerciseSet {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(int reps, double weight, int restTimeSeconds)? $default, {
+    TResult Function(
+            int reps, int? maxReps, double weight, int restTimeSeconds)?
+        $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _ExerciseSet() when $default != null:
-        return $default(_that.reps, _that.weight, _that.restTimeSeconds);
+        return $default(
+            _that.reps, _that.maxReps, _that.weight, _that.restTimeSeconds);
       case _:
         return orElse();
     }
@@ -215,12 +229,14 @@ extension ExerciseSetPatterns on ExerciseSet {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(int reps, double weight, int restTimeSeconds) $default,
+    TResult Function(int reps, int? maxReps, double weight, int restTimeSeconds)
+        $default,
   ) {
     final _that = this;
     switch (_that) {
       case _ExerciseSet():
-        return $default(_that.reps, _that.weight, _that.restTimeSeconds);
+        return $default(
+            _that.reps, _that.maxReps, _that.weight, _that.restTimeSeconds);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -240,12 +256,15 @@ extension ExerciseSetPatterns on ExerciseSet {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(int reps, double weight, int restTimeSeconds)? $default,
+    TResult? Function(
+            int reps, int? maxReps, double weight, int restTimeSeconds)?
+        $default,
   ) {
     final _that = this;
     switch (_that) {
       case _ExerciseSet() when $default != null:
-        return $default(_that.reps, _that.weight, _that.restTimeSeconds);
+        return $default(
+            _that.reps, _that.maxReps, _that.weight, _that.restTimeSeconds);
       case _:
         return null;
     }
@@ -254,14 +273,23 @@ extension ExerciseSetPatterns on ExerciseSet {
 
 /// @nodoc
 @JsonSerializable()
-class _ExerciseSet implements ExerciseSet {
+class _ExerciseSet extends ExerciseSet {
   const _ExerciseSet(
-      {required this.reps, this.weight = 0.0, required this.restTimeSeconds});
+      {required this.reps,
+      this.maxReps,
+      this.weight = 0.0,
+      required this.restTimeSeconds})
+      : super._();
   factory _ExerciseSet.fromJson(Map<String, dynamic> json) =>
       _$ExerciseSetFromJson(json);
 
+  /// Ripetizioni target fisse, oppure il minimo dell'intervallo.
   @override
   final int reps;
+
+  /// Massimo dell'intervallo (es. 12 in "8–12"); null = target fisso.
+  @override
+  final int? maxReps;
 
   /// Non più mostrato nella scheda: serve solo a precompilare
   /// la prima registrazione delle schede create prima dello storico.
@@ -292,6 +320,7 @@ class _ExerciseSet implements ExerciseSet {
         (other.runtimeType == runtimeType &&
             other is _ExerciseSet &&
             (identical(other.reps, reps) || other.reps == reps) &&
+            (identical(other.maxReps, maxReps) || other.maxReps == maxReps) &&
             (identical(other.weight, weight) || other.weight == weight) &&
             (identical(other.restTimeSeconds, restTimeSeconds) ||
                 other.restTimeSeconds == restTimeSeconds));
@@ -299,11 +328,12 @@ class _ExerciseSet implements ExerciseSet {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, reps, weight, restTimeSeconds);
+  int get hashCode =>
+      Object.hash(runtimeType, reps, maxReps, weight, restTimeSeconds);
 
   @override
   String toString() {
-    return 'ExerciseSet(reps: $reps, weight: $weight, restTimeSeconds: $restTimeSeconds)';
+    return 'ExerciseSet(reps: $reps, maxReps: $maxReps, weight: $weight, restTimeSeconds: $restTimeSeconds)';
   }
 }
 
@@ -315,7 +345,7 @@ abstract mixin class _$ExerciseSetCopyWith<$Res>
       __$ExerciseSetCopyWithImpl;
   @override
   @useResult
-  $Res call({int reps, double weight, int restTimeSeconds});
+  $Res call({int reps, int? maxReps, double weight, int restTimeSeconds});
 }
 
 /// @nodoc
@@ -331,6 +361,7 @@ class __$ExerciseSetCopyWithImpl<$Res> implements _$ExerciseSetCopyWith<$Res> {
   @pragma('vm:prefer-inline')
   $Res call({
     Object? reps = null,
+    Object? maxReps = freezed,
     Object? weight = null,
     Object? restTimeSeconds = null,
   }) {
@@ -339,6 +370,10 @@ class __$ExerciseSetCopyWithImpl<$Res> implements _$ExerciseSetCopyWith<$Res> {
           ? _self.reps
           : reps // ignore: cast_nullable_to_non_nullable
               as int,
+      maxReps: freezed == maxReps
+          ? _self.maxReps
+          : maxReps // ignore: cast_nullable_to_non_nullable
+              as int?,
       weight: null == weight
           ? _self.weight
           : weight // ignore: cast_nullable_to_non_nullable

@@ -175,6 +175,7 @@ class _TodayLogCardState extends State<TodayLogCard> {
               widget.onDirtyChanged?.call(dirty);
             },
             onRestChanged: (s) => setState(() => _editedRest = s),
+            targets: widget.exercise.sets,
             onSave: _save,
           ),
         ],

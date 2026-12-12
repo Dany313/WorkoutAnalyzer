@@ -17,6 +17,7 @@ import '../../domain/logic/log_queries.dart';
 import '../widgets/exercise_progress.dart';
 import '../widgets/log_history_list.dart';
 import '../widgets/log_sheet.dart';
+import '../widgets/reps_picker_sheet.dart';
 import '../widgets/today_log_card.dart';
 
 class WorkoutItemDetailPage extends StatefulWidget {
@@ -223,6 +224,33 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
     );
   }
 
+  /// Sostituisce l'esercizio nella voce (singola o superserie) e salva.
+  void _replaceExercise(Exercise newExercise, int? supersetExerciseIndex) {
+    if (supersetExerciseIndex == null) {
+      _updateItem(WorkoutItem.single(exercise: newExercise));
+    } else if (_item is SupersetWorkoutItem) {
+      final newExercises = List<Exercise>.from((_item as SupersetWorkoutItem).exercises);
+      newExercises[supersetExerciseIndex] = newExercise;
+      _updateItem(WorkoutItem.superset(exercises: newExercises));
+    }
+  }
+
+  /// Ripetizioni: fisse o intervallo, per una serie o per tutte.
+  Future<void> _editReps(Exercise exercise, int setIndex, {int? supersetExerciseIndex}) async {
+    final choice = await RepsPickerSheet.show(
+      context,
+      set: exercise.sets[setIndex],
+      setNumber: setIndex + 1,
+      setCount: exercise.sets.length,
+    );
+    if (choice == null || !mounted) return;
+    final newSets = [
+      for (var i = 0; i < exercise.sets.length; i++)
+        if (choice.applyToAll || i == setIndex) choice.applyTo(exercise.sets[i]) else exercise.sets[i],
+    ];
+    _replaceExercise(exercise.copyWith(sets: newSets), supersetExerciseIndex);
+  }
+
   void _editSetStat(
     Exercise exercise,
     int setIndex,
@@ -230,6 +258,10 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
     int? supersetExerciseIndex,
     required String statType,
   }) {
+    if (statType == 'reps') {
+      _editReps(exercise, setIndex, supersetExerciseIndex: supersetExerciseIndex);
+      return;
+    }
     double initialValue = 0;
     double minValue = 0;
     double maxValue = 500;
@@ -374,7 +406,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _buildSetStat('${set.reps}', 'Rip',
+                          _buildSetStat(set.repsLabel, 'Rip',
                               onTap: () => _editSetStat(exercise, setIndex, set, statType: 'reps')),
                           _buildSetStat('${set.restTimeSeconds}s', 'Rec',
                               onTap: () => _editSetStat(exercise, setIndex, set, statType: 'rest')),
@@ -520,7 +552,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                                       children: [
-                                        _buildSetStat('${set.reps}', 'Rip',
+                                        _buildSetStat(set.repsLabel, 'Rip',
                                             onTap: () => _editSetStat(exercise, setIndex, set,
                                                 supersetExerciseIndex: exIndex, statType: 'reps')),
                                         _buildSetStat('${set.restTimeSeconds}s', 'Rec',

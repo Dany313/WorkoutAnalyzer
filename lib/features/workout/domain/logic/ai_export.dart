@@ -6,6 +6,8 @@ import '../entities/workout_plan.dart';
 import 'log_queries.dart';
 import 'progression.dart';
 import 'workout_stats.dart';
+import '../../../training/domain/training.dart';
+import '../../../training/domain/training_summary.dart';
 import '../../../library/domain/exercise_definition.dart';
 import '../../../library/domain/library_logic.dart';
 import '../../../library/domain/muscle_stats.dart';
@@ -58,6 +60,9 @@ String buildAiExport({
 
   /// Libreria esercizi: muscoli e impostazioni di progressione.
   Map<String, ExerciseDefinition> definitions = const {},
+
+  /// Allenamenti (FR-05): durata, sensazione e nota.
+  List<Training> trainings = const [],
 }) {
   final b = StringBuffer()
     ..writeln('# Analisi allenamenti')
@@ -116,6 +121,25 @@ String buildAiExport({
     }
   }
   b.writeln();
+
+  final periodTrainings = [
+    for (final t in trainings)
+      if (!t.isActive && !t.startedAt.isBefore(from) && (planId == null || t.planId == planId)) t,
+  ];
+  if (periodTrainings.isNotEmpty) {
+    b.writeln('### Allenamenti');
+    for (final t in periodTrainings) {
+      final parts = [
+        formatDateWithWeekday(t.startedAt),
+        t.sessionName,
+        'durata ${t.autoStarted ? 'circa ' : ''}${formatDuration(t.endedAt!.difference(t.startedAt))}',
+        if (t.feeling != null) 'sensazione ${t.feeling}/4 ${feelingEmoji[t.feeling]}',
+        if (t.note != null && t.note!.trim().isNotEmpty) 'nota: ${t.note!.trim()}',
+      ];
+      b.writeln('- ${parts.join(' — ')}');
+    }
+    b.writeln();
+  }
 
   b.writeln('### Riepilogo per esercizio');
   final summaries = summarizeExercises(logs);

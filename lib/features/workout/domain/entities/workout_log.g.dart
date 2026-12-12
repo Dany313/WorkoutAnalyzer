@@ -33,6 +33,7 @@ _WorkoutLog _$WorkoutLogFromJson(Map<String, dynamic> json) => _WorkoutLog(
       note: json['note'] as String?,
       createdAt: DateTime.parse(json['createdAt'] as String),
       definitionId: json['definitionId'] as String?,
+      trainingId: json['trainingId'] as String?,
     );
 
 Map<String, dynamic> _$WorkoutLogToJson(_WorkoutLog instance) =>
@@ -48,4 +49,5 @@ Map<String, dynamic> _$WorkoutLogToJson(_WorkoutLog instance) =>
       'note': instance.note,
       'createdAt': instance.createdAt.toIso8601String(),
       'definitionId': instance.definitionId,
+      'trainingId': instance.trainingId,
     };

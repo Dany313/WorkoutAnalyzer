@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../training/presentation/training_bar.dart';
 import '../../../library/domain/exercise_definition.dart';
 import '../../../library/domain/library_logic.dart';
 import '../../../library/presentation/library_cubit.dart';
@@ -65,6 +66,7 @@ class WorkoutPlansPage extends StatelessWidget {
       ),
       body: Column(
         children: [
+          const TrainingBar(),
           const UpdateBanner(),
           const BackupReminderBanner(),
           Expanded(child: BlocBuilder<WorkoutCubit, WorkoutState>(

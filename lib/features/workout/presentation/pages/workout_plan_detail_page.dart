@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../training/presentation/training_bar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
@@ -37,7 +38,7 @@ class _WorkoutPlanDetailPageState extends State<WorkoutPlanDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(_plan.name)),
-      body: _plan.sessions.isEmpty
+      body: WithTrainingBar(child: _plan.sessions.isEmpty
           ? const EmptyStateWidget(
               icon: Icons.calendar_month,
               title: 'Nessuna seduta',
@@ -130,7 +131,7 @@ class _WorkoutPlanDetailPageState extends State<WorkoutPlanDetailPage> {
                   ),
                 );
               },
-            ),
+            )),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showSessionBottomSheet(context),
         icon: const Icon(Icons.add),

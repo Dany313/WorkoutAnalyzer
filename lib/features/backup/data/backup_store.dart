@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/database_helper.dart';
 import '../../library/data/library_repository.dart';
+import '../../training/data/training_repository.dart';
 import '../../workout/data/repositories/sqlite_workout_log_repository_impl.dart';
 import '../../workout/data/repositories/sqlite_workout_repository_impl.dart';
 import '../domain/backup_data.dart';
@@ -23,14 +24,17 @@ class BackupStore {
   static const _logs = 'workout_logs';
   static const _settings = 'app_settings';
   static const _library = SqliteLibraryRepository.table;
+  static const _trainings = SqliteTrainingRepository.table;
 
   Future<BackupData> snapshot({required String appVersion, required DateTime now}) async {
     final db = await dbHelper.database;
     final plans = await db.query(_plans);
     final logs = await db.query(_logs, orderBy: 'date ASC');
     final exercises = await db.query(_library);
+    final trainings = await db.query(_trainings, orderBy: 'started_at ASC');
     return BackupData(
       exercises: exercises.map(SqliteLibraryRepository.fromRow).toList(),
+      trainings: trainings.map(SqliteTrainingRepository.fromRow).toList(),
       appVersion: appVersion,
       createdAt: now,
       plans: plans.map(SqliteWorkoutRepositoryImpl.fromRow).toList(),
@@ -48,6 +52,10 @@ class BackupStore {
       final exerciseIds = await _ids(txn, _library);
       for (final e in data.exercises) {
         if (exerciseIds.add(e.id)) await txn.insert(_library, SqliteLibraryRepository.toRow(e));
+      }
+      final trainingIds = await _ids(txn, _trainings);
+      for (final t in data.trainings) {
+        if (trainingIds.add(t.id)) await txn.insert(_trainings, SqliteTrainingRepository.toRow(t));
       }
       var plans = 0, logs = 0;
       for (final p in data.plans) {
@@ -76,6 +84,12 @@ class BackupStore {
       // La libreria si sostituisce solo se il backup la contiene: quelli
       // precedenti alla 1.9.0 non l'hanno e il catalogo resta valido.
       if (data.exercises.isNotEmpty) await txn.delete(_library);
+      // Gli allenamenti seguono le registrazioni: un backup senza allenamenti
+      // (precedente alla 1.13.0) li azzera, perché i log a cui si riferivano non ci sono più.
+      await txn.delete(_trainings);
+      for (final t in data.trainings) {
+        await txn.insert(_trainings, SqliteTrainingRepository.toRow(t), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
       for (final e in data.exercises) {
         await txn.insert(_library, SqliteLibraryRepository.toRow(e), conflictAlgorithm: ConflictAlgorithm.replace);
       }

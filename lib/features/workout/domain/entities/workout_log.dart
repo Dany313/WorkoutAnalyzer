@@ -37,6 +37,9 @@ abstract class WorkoutLog with _$WorkoutLog {
 
     /// Esercizio della libreria (FR-04); null per i dati non ancora collegati.
     String? definitionId,
+
+    /// Allenamento a cui appartiene (FR-05); null per le registrazioni sciolte.
+    String? trainingId,
   }) = _WorkoutLog;
 
   factory WorkoutLog.fromJson(Map<String, dynamic> json) =>

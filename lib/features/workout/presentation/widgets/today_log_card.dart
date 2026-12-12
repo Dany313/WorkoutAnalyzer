@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../training/domain/training_summary.dart';
+import '../../../training/presentation/training_actions.dart';
+import '../../../training/presentation/record_snack.dart';
 import '../../../library/presentation/fixed_note.dart';
 import '../../../library/domain/exercise_definition.dart';
 import '../../../library/domain/library_logic.dart';
@@ -58,7 +61,7 @@ class _TodayLogCardState extends State<TodayLogCard> {
   /// L'utente ha scelto "Usa i valori dell'ultima volta" invece del suggerimento.
   bool _useLastValues = false;
   Future<void> _save(LogEditorResult r) async {
-    final log = WorkoutLog(
+    var log = WorkoutLog(
       id: const Uuid().v4(),
       exerciseId: widget.exercise.id,
       exerciseName: widget.exercise.name,
@@ -71,16 +74,19 @@ class _TodayLogCardState extends State<TodayLogCard> {
       note: r.note,
       createdAt: DateTime.now(),
     );
-    final ok = await context.read<WorkoutLogCubit>().save(log);
+    final logsCubit = context.read<WorkoutLogCubit>();
+    final previous = logsForExercise(logsCubit.state.logs, log.exerciseName, definitionId: log.definitionId);
+    log = await attachToTraining(context, log);
+    final ok = await logsCubit.save(log);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     if (ok) {
       widget.onDirtyChanged?.call(false);
       setState(() => _editedRest = null);
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Allenamento registrato ✓'),
-        duration: Duration(seconds: 2),
-      ));
+      final record = recordBroken(previous, log);
+      messenger.showSnackBar(record == null
+          ? const SnackBar(content: Text('Allenamento registrato ✓'), duration: Duration(seconds: 2))
+          : SnackBar(content: RecordSnack(record: record), duration: const Duration(seconds: 4)));
     } else {
       messenger.showSnackBar(const SnackBar(content: Text('Errore nel salvataggio, riprova')));
     }

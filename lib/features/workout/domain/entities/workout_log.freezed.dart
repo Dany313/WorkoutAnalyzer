@@ -358,6 +358,9 @@ mixin _$WorkoutLog {
   /// Esercizio della libreria (FR-04); null per i dati non ancora collegati.
   String? get definitionId;
 
+  /// Allenamento a cui appartiene (FR-05); null per le registrazioni sciolte.
+  String? get trainingId;
+
   /// Create a copy of WorkoutLog
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -389,7 +392,9 @@ mixin _$WorkoutLog {
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
             (identical(other.definitionId, definitionId) ||
-                other.definitionId == definitionId));
+                other.definitionId == definitionId) &&
+            (identical(other.trainingId, trainingId) ||
+                other.trainingId == trainingId));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -406,11 +411,12 @@ mixin _$WorkoutLog {
       const DeepCollectionEquality().hash(sets),
       note,
       createdAt,
-      definitionId);
+      definitionId,
+      trainingId);
 
   @override
   String toString() {
-    return 'WorkoutLog(id: $id, exerciseId: $exerciseId, exerciseName: $exerciseName, planId: $planId, sessionId: $sessionId, date: $date, restSeconds: $restSeconds, sets: $sets, note: $note, createdAt: $createdAt, definitionId: $definitionId)';
+    return 'WorkoutLog(id: $id, exerciseId: $exerciseId, exerciseName: $exerciseName, planId: $planId, sessionId: $sessionId, date: $date, restSeconds: $restSeconds, sets: $sets, note: $note, createdAt: $createdAt, definitionId: $definitionId, trainingId: $trainingId)';
   }
 }
 
@@ -431,7 +437,8 @@ abstract mixin class $WorkoutLogCopyWith<$Res> {
       List<LoggedSet> sets,
       String? note,
       DateTime createdAt,
-      String? definitionId});
+      String? definitionId,
+      String? trainingId});
 }
 
 /// @nodoc
@@ -457,6 +464,7 @@ class _$WorkoutLogCopyWithImpl<$Res> implements $WorkoutLogCopyWith<$Res> {
     Object? note = freezed,
     Object? createdAt = null,
     Object? definitionId = freezed,
+    Object? trainingId = freezed,
   }) {
     return _then(WorkoutLog(
       id: null == id
@@ -502,6 +510,10 @@ class _$WorkoutLogCopyWithImpl<$Res> implements $WorkoutLogCopyWith<$Res> {
       definitionId: freezed == definitionId
           ? _self.definitionId
           : definitionId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      trainingId: freezed == trainingId
+          ? _self.trainingId
+          : trainingId // ignore: cast_nullable_to_non_nullable
               as String?,
     ));
   }
@@ -611,7 +623,8 @@ extension WorkoutLogPatterns on WorkoutLog {
             List<LoggedSet> sets,
             String? note,
             DateTime createdAt,
-            String? definitionId)?
+            String? definitionId,
+            String? trainingId)?
         $default, {
     required TResult orElse(),
   }) {
@@ -629,7 +642,8 @@ extension WorkoutLogPatterns on WorkoutLog {
             _that.sets,
             _that.note,
             _that.createdAt,
-            _that.definitionId);
+            _that.definitionId,
+            _that.trainingId);
       case _:
         return orElse();
     }
@@ -661,7 +675,8 @@ extension WorkoutLogPatterns on WorkoutLog {
             List<LoggedSet> sets,
             String? note,
             DateTime createdAt,
-            String? definitionId)
+            String? definitionId,
+            String? trainingId)
         $default,
   ) {
     final _that = this;
@@ -678,7 +693,8 @@ extension WorkoutLogPatterns on WorkoutLog {
             _that.sets,
             _that.note,
             _that.createdAt,
-            _that.definitionId);
+            _that.definitionId,
+            _that.trainingId);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -709,7 +725,8 @@ extension WorkoutLogPatterns on WorkoutLog {
             List<LoggedSet> sets,
             String? note,
             DateTime createdAt,
-            String? definitionId)?
+            String? definitionId,
+            String? trainingId)?
         $default,
   ) {
     final _that = this;
@@ -726,7 +743,8 @@ extension WorkoutLogPatterns on WorkoutLog {
             _that.sets,
             _that.note,
             _that.createdAt,
-            _that.definitionId);
+            _that.definitionId,
+            _that.trainingId);
       case _:
         return null;
     }
@@ -747,7 +765,8 @@ class _WorkoutLog extends WorkoutLog {
       required List<LoggedSet> sets,
       this.note,
       required this.createdAt,
-      this.definitionId})
+      this.definitionId,
+      this.trainingId})
       : _sets = sets,
         super._();
   factory _WorkoutLog.fromJson(Map<String, dynamic> json) =>
@@ -786,6 +805,10 @@ class _WorkoutLog extends WorkoutLog {
   @override
   final String? definitionId;
 
+  /// Allenamento a cui appartiene (FR-05); null per le registrazioni sciolte.
+  @override
+  final String? trainingId;
+
   /// Create a copy of WorkoutLog
   /// with the given fields replaced by the non-null parameter values.
   @override
@@ -822,7 +845,9 @@ class _WorkoutLog extends WorkoutLog {
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
             (identical(other.definitionId, definitionId) ||
-                other.definitionId == definitionId));
+                other.definitionId == definitionId) &&
+            (identical(other.trainingId, trainingId) ||
+                other.trainingId == trainingId));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -839,11 +864,12 @@ class _WorkoutLog extends WorkoutLog {
       const DeepCollectionEquality().hash(_sets),
       note,
       createdAt,
-      definitionId);
+      definitionId,
+      trainingId);
 
   @override
   String toString() {
-    return 'WorkoutLog(id: $id, exerciseId: $exerciseId, exerciseName: $exerciseName, planId: $planId, sessionId: $sessionId, date: $date, restSeconds: $restSeconds, sets: $sets, note: $note, createdAt: $createdAt, definitionId: $definitionId)';
+    return 'WorkoutLog(id: $id, exerciseId: $exerciseId, exerciseName: $exerciseName, planId: $planId, sessionId: $sessionId, date: $date, restSeconds: $restSeconds, sets: $sets, note: $note, createdAt: $createdAt, definitionId: $definitionId, trainingId: $trainingId)';
   }
 }
 
@@ -866,7 +892,8 @@ abstract mixin class _$WorkoutLogCopyWith<$Res>
       List<LoggedSet> sets,
       String? note,
       DateTime createdAt,
-      String? definitionId});
+      String? definitionId,
+      String? trainingId});
 }
 
 /// @nodoc
@@ -892,6 +919,7 @@ class __$WorkoutLogCopyWithImpl<$Res> implements _$WorkoutLogCopyWith<$Res> {
     Object? note = freezed,
     Object? createdAt = null,
     Object? definitionId = freezed,
+    Object? trainingId = freezed,
   }) {
     return _then(_WorkoutLog(
       id: null == id
@@ -937,6 +965,10 @@ class __$WorkoutLogCopyWithImpl<$Res> implements _$WorkoutLogCopyWith<$Res> {
       definitionId: freezed == definitionId
           ? _self.definitionId
           : definitionId // ignore: cast_nullable_to_non_nullable
+              as String?,
+      trainingId: freezed == trainingId
+          ? _self.trainingId
+          : trainingId // ignore: cast_nullable_to_non_nullable
               as String?,
     ));
   }

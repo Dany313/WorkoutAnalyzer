@@ -13,6 +13,12 @@ import '../bloc/workout_cubit.dart';
 import '../bloc/workout_log_cubit.dart';
 import '../../domain/entities/workout_log.dart';
 import '../widgets/exercise_status.dart';
+import 'package:flutter/scheduler.dart';
+import '../../../training/domain/training.dart';
+import '../../../training/domain/training_summary.dart';
+import '../../../training/presentation/training_actions.dart';
+import '../../../training/presentation/training_bar.dart';
+import '../../../training/presentation/training_cubit.dart';
 import '../../../library/domain/exercise_definition.dart';
 import '../../../library/domain/notes.dart';
 import '../../../library/presentation/library_cubit.dart';
@@ -42,8 +48,35 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
     context.read<WorkoutCubit>().updateSession(widget.planId, _session);
   }
 
+  Widget _addButton() => OutlinedButton.icon(
+        key: const Key('add-exercise'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(44, 48)),
+        onPressed: () => _showAddExerciseOptions(context),
+        icon: const Icon(Icons.add),
+        label: const Text('Aggiungi esercizio'),
+      );
+
+  Future<void> _openItem(int itemIndex) async {
+    await context.push('/plan/${widget.planId}/session/${_session.id}/item/$itemIndex', extra: _session.items[itemIndex]);
+    // La pagina dell'esercizio salva tutto nel cubit (anche passando al successivo).
+    if (!mounted) return;
+    setState(_refreshFromCubit);
+  }
+
+  /// "Inizia allenamento" / "Continua": apre il primo esercizio non fatto oggi.
+  Future<void> _startOrContinue(List<WorkoutLog> logs) async {
+    final t = await startTraining(context, widget.planId, _session);
+    if (t == null || !mounted) return;
+    final next = nextItemIndex(_session, logs, DateTime.now());
+    if (next != null) _openItem(next);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final logs = context.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
+    final active = context.watch<TrainingCubit?>()?.state.active;
+    final activeHere = active != null && active.sessionId == _session.id ? active : null;
+    final nextIndex = activeHere == null ? null : nextItemIndex(_session, logs, DateTime.now());
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) {
@@ -59,49 +92,52 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
             onPressed: () => Navigator.pop(context, _session),
           ),
         ),
-        body: _session.items.isEmpty
-            ? const EmptyStateWidget(
-                icon: Icons.list_alt,
-                title: 'Nessun esercizio',
-                message: 'Aggiungi il tuo primo esercizio o superserie a questa seduta.',
-              )
-            : ListView.builder(
-                padding: const EdgeInsets.only(top: 8, bottom: 80),
-                itemCount: _session.items.length + 1,
-                itemBuilder: (context, i) {
-                  if (i == 0) return _MuscleSummary(session: _session);
-                  final index = i - 1;
-                  final item = _session.items[index];
-                  return item.map(
-                    single: (singleItem) => _buildSingleExerciseCard(singleItem.exercise, index),
-                    superset: (supersetItem) => _buildSupersetCard(supersetItem.exercises, index),
-                  );
-                },
-              ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _showAddExerciseOptions(context),
-          icon: const Icon(Icons.add),
-          label: const Text('Aggiungi'),
+        body: WithTrainingBar(
+          child: _session.items.isEmpty
+              ? ListView(padding: const EdgeInsets.all(16), children: [
+                  const EmptyStateWidget(
+                    icon: Icons.list_alt,
+                    title: 'Nessun esercizio',
+                    message: 'Aggiungi il tuo primo esercizio o superserie a questa seduta.',
+                  ),
+                  _addButton(),
+                ])
+              : ListView.builder(
+                  padding: const EdgeInsets.only(top: 8, bottom: 24),
+                  itemCount: _session.items.length + 2,
+                  itemBuilder: (context, i) {
+                    if (i == 0) return _MuscleSummary(session: _session);
+                    if (i == _session.items.length + 1) {
+                      return Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: _addButton());
+                    }
+                    final index = i - 1;
+                    final item = _session.items[index];
+                    final card = item.map(
+                      single: (singleItem) => _buildSingleExerciseCard(singleItem.exercise, index),
+                      superset: (supersetItem) => _buildSupersetCard(supersetItem.exercises, index),
+                    );
+                    return index == nextIndex ? _NextMarker(child: card) : card;
+                  },
+                ),
         ),
+        bottomNavigationBar: _session.items.isEmpty
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: _StartButton(
+                    active: activeHere,
+                    onPressed: () => _startOrContinue(logs),
+                  ),
+                ),
+              ),
       ),
     );
   }
 
   Widget _buildSingleExerciseCard(Exercise exercise, int itemIndex) {
     return AppCard(
-      onTap: () async {
-        final updatedItem = await context.push(
-          '/plan/${widget.planId}/session/${_session.id}/item/$itemIndex', 
-          extra: _session.items[itemIndex]
-        );
-        if (updatedItem != null && updatedItem is WorkoutItem && mounted) {
-          _refreshFromCubit();
-          final newItems = List<WorkoutItem>.from(_session.items);
-          newItems[itemIndex] = updatedItem;
-          _session = _session.copyWith(items: newItems);
-          _updateSession();
-        }
-      },
+      onTap: () => _openItem(itemIndex),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -174,19 +210,7 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
       ),
       color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
       child: InkWell(
-        onTap: () async {
-          final updatedItem = await context.push(
-            '/plan/${widget.planId}/session/${_session.id}/item/$itemIndex', 
-            extra: _session.items[itemIndex]
-          );
-          if (updatedItem != null && updatedItem is WorkoutItem && mounted) {
-            _refreshFromCubit();
-            final newItems = List<WorkoutItem>.from(_session.items);
-            newItems[itemIndex] = updatedItem;
-            _session = _session.copyWith(items: newItems);
-            _updateSession();
-          }
-        },
+        onTap: () => _openItem(itemIndex),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -415,6 +439,80 @@ class _MuscleSummary extends StatelessWidget {
         muscles.map((m) => m.label).join(' · '),
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
+    );
+  }
+}
+
+
+/// Etichetta "Prossimo" sul primo esercizio non fatto durante l'allenamento.
+class _NextMarker extends StatelessWidget {
+  final Widget child;
+  const _NextMarker({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Stack(children: [
+      child,
+      Positioned(
+        right: 28,
+        top: 0,
+        child: Container(
+          key: const Key('next-chip'),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+          decoration: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(12)),
+          child: Text('Prossimo',
+              style: theme.textTheme.labelSmall
+                  ?.copyWith(color: theme.colorScheme.onPrimary, fontWeight: FontWeight.bold)),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// "▶ Inizia allenamento" oppure "Continua · 23:41" (aggiornato ogni secondo).
+class _StartButton extends StatefulWidget {
+  final Training? active;
+  final VoidCallback onPressed;
+  const _StartButton({required this.active, required this.onPressed});
+
+  @override
+  State<_StartButton> createState() => _StartButtonState();
+}
+
+class _StartButtonState extends State<_StartButton> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  int _second = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((_) {
+      final s = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      if (s != _second) setState(() => _second = s);
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.active;
+    final run = t != null && liveTrainingClock;
+    if (run && !_ticker.isActive) _ticker.start();
+    if (!run && _ticker.isActive) _ticker.stop();
+    return FilledButton.icon(
+      key: const Key('training-start'),
+      style: FilledButton.styleFrom(minimumSize: const Size(44, 52)),
+      onPressed: widget.onPressed,
+      icon: Icon(t == null ? Icons.play_arrow : Icons.fitness_center),
+      label: Text(t == null
+          ? 'Inizia allenamento'
+          : 'Continua · ${formatClock(DateTime.now().difference(t.startedAt))}'),
     );
   }
 }

@@ -81,7 +81,7 @@ void main() {
     final libraryRepo = SqliteLibraryRepository(dbHelper: helper);
 
     final db = await helper.database;
-    expect(await db.getVersion(), 4);
+    expect(await db.getVersion(), DatabaseHelper.dbVersion);
     final columns = (await db.rawQuery('PRAGMA table_info(workout_logs)')).map((r) => r['name']);
     expect(columns, contains('definition_id'));
 

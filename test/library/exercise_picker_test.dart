@@ -20,7 +20,9 @@ List<Exercise> savedExercises(FakePlanRepository plans) => plans.store['p1']!.se
     .toList();
 
 Future<void> openPicker(WidgetTester tester) async {
-  await tester.tap(find.text('Aggiungi'));
+  await tester.ensureVisible(find.byKey(const Key('add-exercise')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('add-exercise')));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Esercizio Singolo'));
   await tester.pumpAndSettle();

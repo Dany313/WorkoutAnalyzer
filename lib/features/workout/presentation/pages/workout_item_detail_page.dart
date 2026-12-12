@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../training/domain/training_summary.dart';
+import '../../../training/presentation/training_actions.dart';
+import '../../../training/presentation/training_bar.dart';
+import '../../../training/presentation/training_cubit.dart';
 import '../../../library/presentation/fixed_note.dart';
 import 'package:uuid/uuid.dart';
 import '../../domain/entities/workout_item.dart';
@@ -93,7 +97,8 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
               ],
             ),
           ),
-          body: TabBarView(
+          body: WithTrainingBar(
+            child: TabBarView(
             children: [
               // Mantiene i valori non salvati della card Oggi quando si cambia scheda.
               _KeepAlive(child: Builder(builder: _buildTrainingTab)),
@@ -102,6 +107,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                 superset: (s) => _buildSupersetDetail(s.exercises),
               ),
             ],
+          ),
           ),
         ),
       ),
@@ -154,6 +160,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
             notes: isSuperset ? notesOf(exercise) : null,
             onDirtyChanged: (dirty) => setState(() => dirty ? _unsaved.add(exercise.id) : _unsaved.remove(exercise.id)),
           ),
+        _TrainingNext(planId: widget.planId, sessionId: widget.sessionId, itemIndex: widget.itemIndex),
         if (exercises.length > 1)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -662,5 +669,50 @@ class _KeepAliveState extends State<_KeepAlive> with AutomaticKeepAliveClientMix
   Widget build(BuildContext context) {
     super.build(context);
     return widget.child;
+  }
+}
+
+
+/// Durante l'allenamento, a esercizio fatto: "Prossimo: … →" oppure
+/// "Termina allenamento" se era l'ultimo (FR-05 §5.3). Il prossimo
+/// sostituisce questa pagina, così "indietro" torna sempre alla seduta.
+class _TrainingNext extends StatelessWidget {
+  final String planId;
+  final String sessionId;
+  final int itemIndex;
+
+  const _TrainingNext({required this.planId, required this.sessionId, required this.itemIndex});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.watch<TrainingCubit?>()?.state.active;
+    final logs = context.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
+    if (t == null || t.sessionId != sessionId) return const SizedBox.shrink();
+    final session = context.read<WorkoutCubit>().sessionById(planId, sessionId);
+    if (session == null || itemIndex >= session.items.length) return const SizedBox.shrink();
+    final now = DateTime.now();
+    if (!isItemDone(session.items[itemIndex], logs, now)) return const SizedBox.shrink();
+    final next = nextItemIndex(session, logs, now, after: itemIndex);
+    final style = FilledButton.styleFrom(minimumSize: const Size(44, 52));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: next == null
+          ? FilledButton.icon(
+              key: const Key('training-next'),
+              style: style,
+              onPressed: () => finishTraining(context, t, replace: true),
+              icon: const Icon(Icons.flag),
+              label: const Text('Termina allenamento'),
+            )
+          : FilledButton(
+              key: const Key('training-next'),
+              style: style,
+              onPressed: () => openSessionItem(context, planId, session, next, replace: true),
+              child: Text(
+                'Prossimo: ${session.items[next].map(single: (s) => s.exercise.name, superset: (s) => 'superserie')} →',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+    );
   }
 }

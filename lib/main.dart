@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'features/library/domain/catalog.dart';
 import 'features/library/presentation/library_cubit.dart';
+import 'features/training/presentation/training_cubit.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/di/injection_container.dart' as di;
@@ -41,6 +42,8 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (_) => di.sl<WorkoutCubit>()..loadPlans()),
         BlocProvider(create: (_) => di.sl<WorkoutLogCubit>()..load()),
         BlocProvider.value(value: library),
+        // Allenamento in corso (FR-05): la barra in cima lo mostra in ogni pagina.
+        BlocProvider(create: (_) => di.sl<TrainingCubit>()..load()),
         // All'avvio controlla in silenzio se su GitHub c'è una versione più nuova.
         BlocProvider(create: (_) => UpdateCubit(service: GitHubUpdateService())..check(silent: true)),
         // Backup: data dell'ultimo backup per il promemoria sulla home.

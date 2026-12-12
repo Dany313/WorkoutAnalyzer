@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../training/presentation/training_actions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
@@ -100,7 +101,7 @@ class _LogSheetState extends State<_LogSheet> {
 
   Future<void> _save(LogEditorResult r) async {
     final existing = _log;
-    final log = existing != null
+    var log = existing != null
         ? existing.copyWith(sets: r.sets, restSeconds: r.restSeconds, date: r.date, note: r.note)
         : WorkoutLog(
             id: const Uuid().v4(),
@@ -116,6 +117,8 @@ class _LogSheetState extends State<_LogSheet> {
             createdAt: DateTime.now(),
           );
     final messenger = ScaffoldMessenger.of(context);
+    if (existing == null) log = await attachToTraining(context, log);
+    if (!mounted) return;
     final ok = await context.read<WorkoutLogCubit>().save(log);
     if (!mounted) return;
     if (ok) {

@@ -6,6 +6,7 @@ import '../../features/update/presentation/update_page.dart';
 import '../../features/backup/presentation/backup_page.dart';
 import '../../features/library/presentation/exercise_detail_page.dart';
 import '../../features/library/presentation/exercises_page.dart';
+import '../../features/training/presentation/training_summary_page.dart';
 import '../../features/workout/presentation/pages/analytics_page.dart';
 import '../../features/workout/presentation/pages/workout_plans_page.dart';
 import '../../features/workout/presentation/pages/workout_plan_detail_page.dart';
@@ -15,8 +16,9 @@ import '../../features/workout/presentation/pages/workout_item_detail_page.dart'
 final appRouter = buildRouter();
 
 /// Router dell'app (i test ne creano uno nuovo per ogni prova).
-GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
+GoRouter buildRouter({String initialLocation = '/', Object? initialExtra}) => GoRouter(
       initialLocation: initialLocation,
+      initialExtra: initialExtra,
       routes: [
         GoRoute(
           path: '/',
@@ -41,6 +43,10 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
           path: '/exercises/:id',
           builder: (context, state) =>
               ExerciseDetailPage(id: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/training/:id',
+          builder: (context, state) => TrainingSummaryPage(id: state.pathParameters['id']!),
         ),
         GoRoute(
           path: '/analytics',

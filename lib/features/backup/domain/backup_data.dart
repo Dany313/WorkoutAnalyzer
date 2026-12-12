@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../library/domain/exercise_definition.dart';
+import '../../training/domain/training.dart';
 import '../../workout/domain/entities/workout_log.dart';
 import '../../workout/domain/entities/workout_plan.dart';
 
@@ -18,8 +19,12 @@ class BackupData {
   /// Libreria degli esercizi (FR-04); assente nei backup più vecchi.
   final List<ExerciseDefinition> exercises;
 
+  /// Allenamenti (FR-05); assenti nei backup più vecchi.
+  final List<Training> trainings;
+
   const BackupData({
     this.exercises = const [],
+    this.trainings = const [],
     this.formatVersion = currentFormatVersion,
     required this.appVersion,
     required this.createdAt,
@@ -48,6 +53,7 @@ class BackupData {
         'plans': [for (final p in plans) p.toJson()],
         'logs': [for (final l in logs) l.toJson()],
         'exercises': [for (final e in exercises) e.toJson()],
+        'trainings': [for (final t in trainings) t.toJson()],
       };
 
   String encode() => jsonEncode(toJson());
@@ -106,6 +112,9 @@ BackupData parseBackup(String text) {
       exercises: [
         for (final e in map['exercises'] as List? ?? const [])
           ExerciseDefinition.fromJson(Map<String, dynamic>.from(e as Map))
+      ],
+      trainings: [
+        for (final t in map['trainings'] as List? ?? const []) Training.fromJson(Map<String, dynamic>.from(t as Map))
       ],
     );
   } catch (_) {

@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../training/domain/training.dart';
+import '../../../training/domain/training_summary.dart';
+import '../../../training/presentation/training_bar.dart';
+import '../../../training/presentation/training_cubit.dart';
+import '../../../training/presentation/training_summary_page.dart';
 import '../../../library/domain/exercise_definition.dart';
 import '../../../library/domain/muscle_stats.dart';
 import '../../../library/presentation/library_cubit.dart';
@@ -39,6 +45,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       now: DateTime.now(),
       planId: _planId,
       definitions: context.read<LibraryCubit>().state.byId,
+      trainings: context.read<TrainingCubit?>()?.state.trainings ?? const [],
     );
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
@@ -63,10 +70,20 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     final workouts = weeks.fold(0, (sum, w) => sum + w.workouts);
     final definitions = context.select<LibraryCubit, Map<String, ExerciseDefinition>>((c) => c.state.byId);
     final muscles = muscleVolume(logs, definitions, weeks: _weeks, now: now);
+    final from = weekStart(now).subtract(Duration(days: 7 * (_weeks - 1)));
+    final allTrainings = context.watch<TrainingCubit?>()?.state.trainings ?? const <Training>[];
+    final trainings = [
+      for (final t in allTrainings.reversed)
+        if (!t.isActive && !t.startedAt.isBefore(from) && (_planId == null || t.planId == _planId)) t,
+    ];
+    final timed = trainings.where((t) => !t.autoStarted).toList();
+    final avgMinutes = timed.isEmpty
+        ? null
+        : timed.fold(0, (s, t) => s + t.endedAt!.difference(t.startedAt).inMinutes) ~/ timed.length;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Analisi')),
-      body: logState.loading && logState.logs.isEmpty
+      body: WithTrainingBar(child: logState.loading && logState.logs.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -88,6 +105,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   const SizedBox(height: 16),
                   _ChartCard(
                     title: 'Allenamenti a settimana',
+                    subtitle: avgMinutes == null ? null : 'Durata media $avgMinutes min',
                     child: SimpleBarChart(
                       unit: 'allenamenti',
                       points: [for (final w in weeks) ChartPoint(formatShortDate(w.weekStart), w.workouts.toDouble())],
@@ -102,12 +120,13 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                         points: [for (final w in weeks) ChartPoint(formatShortDate(w.weekStart), w.volume)],
                       ),
                     ),
+                  if (trainings.isNotEmpty) _TrainingsCard(trainings: trainings, logs: logState.logs),
                   if (!muscles.isEmpty) MuscleVolumeCard(volume: muscles),
                   _buildExercises(summaries),
                 ],
                 _buildAiCard(plans, logs),
               ],
-            ),
+            )),
     );
   }
 
@@ -366,6 +385,67 @@ class _ErrorBanner extends StatelessWidget {
           TextButton(onPressed: onRetry, child: const Text('Riprova')),
         ],
       ),
+    );
+  }
+}
+
+
+/// Allenamenti passati del periodo (FR-05 §5.6): tocco → riepilogo.
+class _TrainingsCard extends StatefulWidget {
+  final List<Training> trainings;
+  final List<WorkoutLog> logs;
+  const _TrainingsCard({required this.trainings, required this.logs});
+
+  @override
+  State<_TrainingsCard> createState() => _TrainingsCardState();
+}
+
+class _TrainingsCardState extends State<_TrainingsCard> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final shown = _all ? widget.trainings : widget.trainings.take(5).toList();
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text('Allenamenti', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(height: 4),
+        for (final t in shown)
+          ListTile(
+            minTileHeight: 56,
+            title: Text('${formatDayShort(t.startedAt)} · ${t.sessionName}'),
+            subtitle: Text([
+              '${t.autoStarted ? 'circa ' : ''}${formatDuration(t.endedAt!.difference(t.startedAt))}',
+              () {
+                final n = widget.logs.where((l) => l.trainingId == t.id).map((l) => l.historyKey).toSet().length;
+                return n == 1 ? '1 esercizio' : '$n esercizi';
+              }(),
+            ].join(' · ')),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (t.feeling != null) Text(feelingEmoji[t.feeling] ?? '', style: const TextStyle(fontSize: 20)),
+              const Icon(Icons.chevron_right),
+            ]),
+            onTap: () => context.push('/training/${t.id}'),
+          ),
+        if (widget.trainings.length > shown.length || _all && widget.trainings.length > 5)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                onPressed: () => setState(() => _all = !_all),
+                child: Text(_all ? 'Mostra meno' : 'Mostra tutti (${widget.trainings.length})'),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 }

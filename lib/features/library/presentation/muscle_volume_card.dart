@@ -61,7 +61,11 @@ class MuscleVolumeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final maxValue = volume.muscles.fold<double>(0, (m, e) => math.max(m, _value(e)));
+    // Con una media disponibile, i muscoli allenati solo questa settimana
+    // (media 0) vanno in una riga a parte invece di barre vuote.
+    final shown = [for (final m in volume.muscles) if (_onlyThisWeek || _value(m) >= 0.5) m];
+    final recentOnly = [for (final m in volume.muscles) if (!_onlyThisWeek && _value(m) < 0.5 && m.thisWeek > 0) m];
+    final maxValue = shown.fold<double>(0, (m, e) => math.max(m, _value(e)));
     final scale = math.max(maxValue, hypertrophyBand.$2 + 2.0);
     final weeksText = volume.completeWeeks == 1 ? 'nell\'ultima settimana completa' : 'nelle ultime ${volume.completeWeeks} settimane complete';
 
@@ -77,14 +81,22 @@ class MuscleVolumeCard extends StatelessWidget {
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
-          for (final m in volume.muscles)
+          for (final m in shown)
             _BarRow(
               label: m.muscle.label,
               value: _value(m),
               scale: scale,
               onTap: () => _showDetails(context, m),
             ),
-          if (volume.muscles.isNotEmpty) ...[
+          if (recentOnly.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Solo questa settimana: ${recentOnly.map((m) => '${m.muscle.label} ${_fmt(m.thisWeek)}').join(' · ')}',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          if (shown.isNotEmpty) ...[
             const SizedBox(height: 8),
             Row(children: [
               Container(

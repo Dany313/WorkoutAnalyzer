@@ -1,3 +1,7 @@
+import 'package:workout_analyzer/features/training/data/training_repository.dart';
+import 'package:workout_analyzer/features/training/domain/training.dart';
+import 'package:workout_analyzer/features/training/presentation/training_bar.dart';
+import 'package:workout_analyzer/features/training/presentation/training_cubit.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -136,12 +140,17 @@ Future<(WorkoutCubit, WorkoutLogCubit, LibraryCubit)> pumpRouter(
   required FakeLogRepository logs,
   List<ExerciseDefinition> catalog = testCatalog,
   bool startLibrary = true,
+  FakeTrainingRepository? trainings,
+  Object? extra,
 }) async {
   final planCubit = WorkoutCubit(repository: plans);
   final logCubit = WorkoutLogCubit(repository: logs);
   final timerCubit = RestTimerCubit(platform: FakeTimerPlatform(), isForeground: () => true);
   addTearDown(timerCubit.close);
   final libraryCubit = LibraryCubit(library: FakeLibraryRepository(plans, logs), plans: plans, logs: logs);
+  liveTrainingClock = false;
+  final trainingCubit = TrainingCubit(repository: trainings ?? FakeTrainingRepository(), logs: logs);
+  await trainingCubit.load();
   if (startLibrary) await libraryCubit.start(() async => catalog);
   await planCubit.loadPlans();
   await logCubit.load();
@@ -151,8 +160,9 @@ Future<(WorkoutCubit, WorkoutLogCubit, LibraryCubit)> pumpRouter(
       BlocProvider.value(value: logCubit),
       BlocProvider.value(value: timerCubit),
       BlocProvider.value(value: libraryCubit),
+      BlocProvider.value(value: trainingCubit),
     ],
-    child: MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: buildRouter(initialLocation: location)),
+    child: MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: buildRouter(initialLocation: location, initialExtra: extra)),
   ));
   await tester.pumpAndSettle();
   return (planCubit, logCubit, libraryCubit);
@@ -165,12 +175,16 @@ Future<(WorkoutCubit, WorkoutLogCubit)> pumpApp(
   required FakeLogRepository logs,
   RestTimerCubit? timers,
   List<ExerciseDefinition> catalog = testCatalog,
+  FakeTrainingRepository? trainings,
 }) async {
   final planCubit = WorkoutCubit(repository: plans);
   final logCubit = WorkoutLogCubit(repository: logs);
   final timerCubit = timers ?? RestTimerCubit(platform: FakeTimerPlatform(), isForeground: () => true);
   addTearDown(timerCubit.close);
   final libraryCubit = LibraryCubit(library: FakeLibraryRepository(plans, logs), plans: plans, logs: logs);
+  liveTrainingClock = false;
+  final trainingCubit = TrainingCubit(repository: trainings ?? FakeTrainingRepository(), logs: logs);
+  await trainingCubit.load();
   await libraryCubit.start(() async => catalog);
   await planCubit.loadPlans();
   await logCubit.load();
@@ -180,6 +194,7 @@ Future<(WorkoutCubit, WorkoutLogCubit)> pumpApp(
       BlocProvider.value(value: logCubit),
       BlocProvider.value(value: timerCubit),
       BlocProvider.value(value: libraryCubit),
+      BlocProvider.value(value: trainingCubit),
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
@@ -189,4 +204,19 @@ Future<(WorkoutCubit, WorkoutLogCubit)> pumpApp(
   ));
   await tester.pumpAndSettle();
   return (planCubit, logCubit);
+}
+
+
+class FakeTrainingRepository implements TrainingRepository {
+  final Map<String, Training> store;
+  FakeTrainingRepository([List<Training> initial = const []]) : store = {for (final t in initial) t.id: t};
+
+  @override
+  Future<List<Training>> getAll() async => store.values.toList()..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+
+  @override
+  Future<void> save(Training training) async => store[training.id] = training;
+
+  @override
+  Future<void> delete(String id) async => store.remove(id);
 }

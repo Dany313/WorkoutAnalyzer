@@ -27,44 +27,50 @@ double? averageRpe(WorkoutLog log) {
   return values.reduce((a, b) => a + b) / values.length;
 }
 
-/// Indicatore di prestazione di una seduta: massimale stimato,
-/// oppure ripetizioni totali per gli esercizi a corpo libero (peso 0).
-double performance(WorkoutLog log) {
-  final e = bestOneRepMax(log);
-  return e > 0 ? e : totalReps(log).toDouble();
+/// Indice di forza di una seduta: la media dei massimali stimati
+/// (Epley) di tutte le serie con carico. Mette insieme peso e ripetizioni
+/// di ogni serie: sale se anche una sola serie migliora (più peso o più
+/// ripetizioni) e non dipende dal numero di serie fatte.
+/// Esempio: 3×8 @ 10 kg = 12,7; 2×8 @ 10 + 1×8 @ 11 kg = 13,1.
+double strengthIndex(WorkoutLog log) {
+  final loaded = log.sets.where((s) => s.weight > 0 && s.reps > 0).toList();
+  if (loaded.isEmpty) return 0;
+  final sum = loaded.fold(0.0, (acc, s) => acc + estimatedOneRepMax(s.weight, s.reps));
+  return sum / loaded.length;
 }
 
-/// Metriche disponibili nel grafico di un esercizio.
-enum ExerciseMetric { weight, oneRepMax, volume }
+/// Metrica unica di una seduta, usata da grafici, tendenze e stallo:
+/// indice di forza, oppure ripetizioni totali per gli esercizi a corpo libero.
+double performance(WorkoutLog log) {
+  final s = strengthIndex(log);
+  return s > 0 ? s : totalReps(log).toDouble();
+}
 
-double metricValue(WorkoutLog log, ExerciseMetric metric) => switch (metric) {
-      ExerciseMetric.weight => topWeight(log),
-      ExerciseMetric.oneRepMax => bestOneRepMax(log),
-      ExerciseMetric.volume => volume(log),
-    };
+/// L'esercizio si fa con un carico (almeno una serie con peso).
+bool usesWeight(WorkoutLog log) => log.sets.any((s) => s.weight > 0);
 
 class PersonalRecords {
+  final double strength;
   final double topWeight;
   final double oneRepMax;
-  final double volume;
 
   const PersonalRecords({
+    required this.strength,
     required this.topWeight,
     required this.oneRepMax,
-    required this.volume,
   });
 }
 
 PersonalRecords? personalRecords(List<WorkoutLog> logs) {
   if (logs.isEmpty) return null;
-  double w = 0, e = 0, v = 0;
+  double f = 0, w = 0, e = 0;
   for (final log in logs) {
-    final tw = topWeight(log), te = bestOneRepMax(log), tv = volume(log);
+    final tf = strengthIndex(log), tw = topWeight(log), te = bestOneRepMax(log);
+    if (tf > f) f = tf;
     if (tw > w) w = tw;
     if (te > e) e = te;
-    if (tv > v) v = tv;
   }
-  return PersonalRecords(topWeight: w, oneRepMax: e, volume: v);
+  return PersonalRecords(strength: f, topWeight: w, oneRepMax: e);
 }
 
 /// Un esercizio è "fermo" quando nelle ultime 3 sedute non ha superato

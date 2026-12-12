@@ -48,7 +48,7 @@ void main() {
 
     await tester.tap(find.text('Panca piana'));
     await tester.pumpAndSettle();
-    expect(find.text('Andamento'), findsOneWidget);
+    expect(find.text('Forza'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 

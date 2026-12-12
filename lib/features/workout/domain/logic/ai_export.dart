@@ -61,6 +61,7 @@ String buildAiExport({
     ..writeln('- Periodo: ultime $weeks settimane (dal ${formatDate(from)} al ${formatDate(now)})')
     ..writeln('- Schede: ${planId == null ? 'tutte' : selectedPlans.map((p) => p.name).join(', ')}')
     ..writeln('- Formato serie: ripetizioni×carico. RPE = sforzo percepito (10 = cedimento, 9 = 1 ripetizione in riserva, 8 = 2, 7 = 3).')
+    ..writeln('- Indice di forza: media dei massimali stimati (Epley) di tutte le serie della seduta; sale se aumentano peso o ripetizioni.')
     ..writeln();
 
   b.writeln('### Scheda (programma)');
@@ -106,22 +107,22 @@ String buildAiExport({
   if (summaries.isEmpty) b.writeln('Nessun dato.');
   for (final s in summaries) {
     final first = performance(s.logs.first), last = performance(s.logs.last);
-    final usesWeight = bestOneRepMax(s.logs.last) > 0;
+    final withWeight = usesWeight(s.logs.last);
     final records = personalRecords(s.logs)!;
     final single = s.logs.length == 1;
     final parts = [
       single ? '1 seduta' : '${s.logs.length} sedute',
-      (usesWeight
+      (withWeight
               ? (single
-                  ? 'massimale stimato ${formatNumber(_round(last))} kg'
-                  : 'massimale stimato ${formatNumber(_round(first))} → ${formatNumber(_round(last))} kg')
+                  ? 'indice di forza ${formatNumber(_round(last))} kg'
+                  : 'indice di forza ${formatNumber(_round(first))} → ${formatNumber(_round(last))} kg')
               : (single
                   ? 'ripetizioni totali ${last.toInt()} (corpo libero)'
                   : 'ripetizioni totali ${first.toInt()} → ${last.toInt()} (corpo libero)')) +
           (s.progression == null
               ? ''
               : ' (${s.progression! >= 0 ? '+' : ''}${s.progression!.toStringAsFixed(1)}%)'),
-      if (usesWeight) 'carico massimo ${formatNumber(records.topWeight)} kg',
+      if (withWeight) 'carico massimo ${formatNumber(records.topWeight)} kg',
       if (s.avgRpe != null) 'RPE medio ${s.avgRpe!.toStringAsFixed(1)}',
       if (s.stalled) 'FERMO da 3 sedute',
     ];

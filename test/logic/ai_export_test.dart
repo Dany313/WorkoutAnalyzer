@@ -34,7 +34,7 @@ void main() {
     expect(text, contains('Superserie: Croci: 3 serie da 12/12/10 rip, recupero 60 s + Push down: 1×12'));
     expect(text, contains('**lun 30/11/2026**'));
     expect(text, contains('8×80 kg (RPE 8) · 7×80 kg (RPE 9.5) — recupero 90 s — nota: spalla ok'));
-    expect(text, contains('Panca piana: 2 sedute, massimale stimato 101.3 → 104.5 kg (+3.1%)'));
+    expect(text, contains('Panca piana: 2 sedute, indice di forza 100 → 104.5 kg (+4.5%)'));
     expect(text, contains('RPE medio 8.8'));
     expect(text, isNot(contains('scheda Forza')), reason: 'una sola scheda: nome non ripetuto');
   });
@@ -51,7 +51,7 @@ void main() {
     );
     expect(text, contains('Trazioni: 10 rip · 8 rip'));
     expect(text, contains('Trazioni: 1 seduta, ripetizioni totali 18 (corpo libero)'));
-    expect(text, contains('Squat: 1 seduta, massimale stimato 116.7 kg'));
+    expect(text, contains('Squat: 1 seduta, indice di forza 116.7 kg'));
     expect(text, contains('scheda Forza'));
     expect(text, contains('scheda eliminata'));
   });

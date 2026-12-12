@@ -17,6 +17,27 @@ void main() {
     expect(bestOneRepMax(l), closeTo(85 * (1 + 6 / 30), 0.001));
   });
 
+  test('indice di forza: l’esempio della richiesta è un miglioramento', () {
+    final week1 = log(DateTime(2026, 11, 2), [(8, 10, null), (8, 10, null), (8, 10, null)]);
+    final week2 = log(DateTime(2026, 11, 9), [(8, 10, null), (8, 10, null), (8, 11, null)]);
+    expect(strengthIndex(week1), closeTo(12.67, 0.01));
+    expect(strengthIndex(week2), closeTo(13.09, 0.01));
+    expect(performance(week2), greaterThan(performance(week1)));
+    expect(progressionPercent([week1, week2]), closeTo(3.33, 0.01));
+  });
+
+  test('indice di forza: più ripetizioni con lo stesso peso è un miglioramento', () {
+    final a = log(DateTime(2026, 11, 2), [(8, 60, null), (8, 60, null)]);
+    final b = log(DateTime(2026, 11, 9), [(9, 60, null), (8, 60, null)]);
+    expect(strengthIndex(b), greaterThan(strengthIndex(a)));
+  });
+
+  test('indice di forza: una serie in meno non sembra un peggioramento', () {
+    final four = log(DateTime(2026, 11, 2), [for (var i = 0; i < 4; i++) (8, 60, null)]);
+    final three = log(DateTime(2026, 11, 9), [for (var i = 0; i < 3; i++) (8, 60, null)]);
+    expect(strengthIndex(three), strengthIndex(four));
+  });
+
   test('corpo libero: la prestazione usa le ripetizioni totali', () {
     final l = log(DateTime(2026, 11, 1), [(12, 0, null), (10, 0, null)]);
     expect(performance(l), 22);

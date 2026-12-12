@@ -20,6 +20,12 @@ mixin _$Exercise {
   String get description;
   List<ExerciseSet> get sets;
 
+  /// Di quanto aumentare il peso quando si completano tutte le serie.
+  double get weightIncrement;
+
+  /// Suggerimento automatico della progressione nella card "Oggi".
+  bool get progressionEnabled;
+
   /// Create a copy of Exercise
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -39,17 +45,27 @@ mixin _$Exercise {
             (identical(other.name, name) || other.name == name) &&
             (identical(other.description, description) ||
                 other.description == description) &&
-            const DeepCollectionEquality().equals(other.sets, sets));
+            const DeepCollectionEquality().equals(other.sets, sets) &&
+            (identical(other.weightIncrement, weightIncrement) ||
+                other.weightIncrement == weightIncrement) &&
+            (identical(other.progressionEnabled, progressionEnabled) ||
+                other.progressionEnabled == progressionEnabled));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, id, name, description,
-      const DeepCollectionEquality().hash(sets));
+  int get hashCode => Object.hash(
+      runtimeType,
+      id,
+      name,
+      description,
+      const DeepCollectionEquality().hash(sets),
+      weightIncrement,
+      progressionEnabled);
 
   @override
   String toString() {
-    return 'Exercise(id: $id, name: $name, description: $description, sets: $sets)';
+    return 'Exercise(id: $id, name: $name, description: $description, sets: $sets, weightIncrement: $weightIncrement, progressionEnabled: $progressionEnabled)';
   }
 }
 
@@ -59,7 +75,12 @@ abstract mixin class $ExerciseCopyWith<$Res> {
       _$ExerciseCopyWithImpl;
   @useResult
   $Res call(
-      {String id, String name, String description, List<ExerciseSet> sets});
+      {String id,
+      String name,
+      String description,
+      List<ExerciseSet> sets,
+      double weightIncrement,
+      bool progressionEnabled});
 }
 
 /// @nodoc
@@ -78,6 +99,8 @@ class _$ExerciseCopyWithImpl<$Res> implements $ExerciseCopyWith<$Res> {
     Object? name = null,
     Object? description = null,
     Object? sets = null,
+    Object? weightIncrement = null,
+    Object? progressionEnabled = null,
   }) {
     return _then(Exercise(
       id: null == id
@@ -96,6 +119,14 @@ class _$ExerciseCopyWithImpl<$Res> implements $ExerciseCopyWith<$Res> {
           ? _self.sets
           : sets // ignore: cast_nullable_to_non_nullable
               as List<ExerciseSet>,
+      weightIncrement: null == weightIncrement
+          ? _self.weightIncrement
+          : weightIncrement // ignore: cast_nullable_to_non_nullable
+              as double,
+      progressionEnabled: null == progressionEnabled
+          ? _self.progressionEnabled
+          : progressionEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
     ));
   }
 }
@@ -194,14 +225,20 @@ extension ExercisePatterns on Exercise {
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
     TResult Function(
-            String id, String name, String description, List<ExerciseSet> sets)?
+            String id,
+            String name,
+            String description,
+            List<ExerciseSet> sets,
+            double weightIncrement,
+            bool progressionEnabled)?
         $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _Exercise() when $default != null:
-        return $default(_that.id, _that.name, _that.description, _that.sets);
+        return $default(_that.id, _that.name, _that.description, _that.sets,
+            _that.weightIncrement, _that.progressionEnabled);
       case _:
         return orElse();
     }
@@ -223,13 +260,19 @@ extension ExercisePatterns on Exercise {
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
     TResult Function(
-            String id, String name, String description, List<ExerciseSet> sets)
+            String id,
+            String name,
+            String description,
+            List<ExerciseSet> sets,
+            double weightIncrement,
+            bool progressionEnabled)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _Exercise():
-        return $default(_that.id, _that.name, _that.description, _that.sets);
+        return $default(_that.id, _that.name, _that.description, _that.sets,
+            _that.weightIncrement, _that.progressionEnabled);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -250,13 +293,19 @@ extension ExercisePatterns on Exercise {
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
     TResult? Function(
-            String id, String name, String description, List<ExerciseSet> sets)?
+            String id,
+            String name,
+            String description,
+            List<ExerciseSet> sets,
+            double weightIncrement,
+            bool progressionEnabled)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _Exercise() when $default != null:
-        return $default(_that.id, _that.name, _that.description, _that.sets);
+        return $default(_that.id, _that.name, _that.description, _that.sets,
+            _that.weightIncrement, _that.progressionEnabled);
       case _:
         return null;
     }
@@ -270,7 +319,9 @@ class _Exercise implements Exercise {
       {required this.id,
       required this.name,
       required this.description,
-      required List<ExerciseSet> sets})
+      required List<ExerciseSet> sets,
+      this.weightIncrement = 2.5,
+      this.progressionEnabled = true})
       : _sets = sets;
   factory _Exercise.fromJson(Map<String, dynamic> json) =>
       _$ExerciseFromJson(json);
@@ -288,6 +339,16 @@ class _Exercise implements Exercise {
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(_sets);
   }
+
+  /// Di quanto aumentare il peso quando si completano tutte le serie.
+  @override
+  @JsonKey()
+  final double weightIncrement;
+
+  /// Suggerimento automatico della progressione nella card "Oggi".
+  @override
+  @JsonKey()
+  final bool progressionEnabled;
 
   /// Create a copy of Exercise
   /// with the given fields replaced by the non-null parameter values.
@@ -313,17 +374,27 @@ class _Exercise implements Exercise {
             (identical(other.name, name) || other.name == name) &&
             (identical(other.description, description) ||
                 other.description == description) &&
-            const DeepCollectionEquality().equals(other._sets, _sets));
+            const DeepCollectionEquality().equals(other._sets, _sets) &&
+            (identical(other.weightIncrement, weightIncrement) ||
+                other.weightIncrement == weightIncrement) &&
+            (identical(other.progressionEnabled, progressionEnabled) ||
+                other.progressionEnabled == progressionEnabled));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, id, name, description,
-      const DeepCollectionEquality().hash(_sets));
+  int get hashCode => Object.hash(
+      runtimeType,
+      id,
+      name,
+      description,
+      const DeepCollectionEquality().hash(_sets),
+      weightIncrement,
+      progressionEnabled);
 
   @override
   String toString() {
-    return 'Exercise(id: $id, name: $name, description: $description, sets: $sets)';
+    return 'Exercise(id: $id, name: $name, description: $description, sets: $sets, weightIncrement: $weightIncrement, progressionEnabled: $progressionEnabled)';
   }
 }
 
@@ -335,7 +406,12 @@ abstract mixin class _$ExerciseCopyWith<$Res>
   @override
   @useResult
   $Res call(
-      {String id, String name, String description, List<ExerciseSet> sets});
+      {String id,
+      String name,
+      String description,
+      List<ExerciseSet> sets,
+      double weightIncrement,
+      bool progressionEnabled});
 }
 
 /// @nodoc
@@ -354,6 +430,8 @@ class __$ExerciseCopyWithImpl<$Res> implements _$ExerciseCopyWith<$Res> {
     Object? name = null,
     Object? description = null,
     Object? sets = null,
+    Object? weightIncrement = null,
+    Object? progressionEnabled = null,
   }) {
     return _then(_Exercise(
       id: null == id
@@ -372,6 +450,14 @@ class __$ExerciseCopyWithImpl<$Res> implements _$ExerciseCopyWith<$Res> {
           ? _self._sets
           : sets // ignore: cast_nullable_to_non_nullable
               as List<ExerciseSet>,
+      weightIncrement: null == weightIncrement
+          ? _self.weightIncrement
+          : weightIncrement // ignore: cast_nullable_to_non_nullable
+              as double,
+      progressionEnabled: null == progressionEnabled
+          ? _self.progressionEnabled
+          : progressionEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
     ));
   }
 }

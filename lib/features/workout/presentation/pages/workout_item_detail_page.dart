@@ -18,6 +18,7 @@ import '../widgets/exercise_progress.dart';
 import '../widgets/log_history_list.dart';
 import '../widgets/log_sheet.dart';
 import '../widgets/reps_picker_sheet.dart';
+import '../widgets/progression_settings.dart';
 import '../widgets/today_log_card.dart';
 
 class WorkoutItemDetailPage extends StatefulWidget {
@@ -429,6 +430,8 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
             ),
           );
         }),
+        const SizedBox(height: 16),
+        ProgressionSettings(exercise: exercise, onChanged: (e) => _replaceExercise(e, null)),
       ],
     );
   }
@@ -582,6 +585,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                           ),
                         );
                       }),
+                      ProgressionSettings(exercise: exercise, onChanged: (e) => _replaceExercise(e, exIndex)),
                       const SizedBox(height: 8),
                       SizedBox(
                         width: double.infinity,

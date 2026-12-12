@@ -4,6 +4,7 @@ import '../../../../core/utils/format.dart';
 import '../../domain/entities/exercise.dart';
 import '../../domain/entities/workout_log.dart';
 import '../../domain/logic/log_queries.dart';
+import '../../domain/logic/progression.dart';
 import '../../domain/logic/workout_stats.dart';
 import '../bloc/workout_log_cubit.dart';
 import 'log_text.dart';
@@ -26,6 +27,12 @@ class ExerciseStatusLine extends StatelessWidget {
     final today = logForDay(logs, exercise.id, DateTime.now());
     final last = today ?? lastLogForExercise(logs, exercise.name);
     final target = describePlanTarget(exercise.sets);
+
+    // Se oggi si sale di peso, la riga lo dice: "Ultima: 60 kg → oggi 62.5 kg ↑".
+    final suggestion = today == null
+        ? suggestNext(exercise, logsForExercise(logs, exercise.name), now: DateTime.now())
+        : ProgressionSuggestion.none;
+    final up = suggestion.kind == ProgressionKind.increaseWeight;
 
     String? lastText;
     if (last != null) {
@@ -53,8 +60,15 @@ class ExerciseStatusLine extends StatelessWidget {
           ),
         Text(target, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
         if (lastText != null)
-          Text(
-            lastText,
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: lastText),
+              if (up)
+                TextSpan(
+                  text: ' → oggi ${formatNumber(suggestion.topWeight)} kg ↑',
+                  style: TextStyle(color: theme.colorScheme.primary),
+                ),
+            ]),
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
               color: today != null ? theme.colorScheme.primary : null,

@@ -130,7 +130,8 @@ void main() {
     );
 
     expect(find.text('3×8 · rec 90 s'), findsOneWidget);
-    expect(find.text('Ultima: 72.5 kg'), findsOneWidget);
+    // L'ultima volta ha completato tutto: oggi si sale di peso (FR-03).
+    expect(find.text('Ultima: 72.5 kg → oggi 75 kg ↑'), findsOneWidget);
     expect(find.byIcon(Icons.check), findsNothing);
 
     final now = DateTime.now();

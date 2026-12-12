@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
@@ -7,11 +8,13 @@ import '../../domain/entities/exercise.dart';
 import '../../domain/entities/workout_log.dart';
 import '../../domain/logic/log_prefill.dart';
 import '../../domain/logic/log_queries.dart';
+import '../../domain/logic/progression.dart';
 import '../bloc/workout_log_cubit.dart';
 import '../../../timer/rest_timer_widgets.dart';
 import 'log_editor.dart';
 import 'log_sheet.dart';
 import 'log_text.dart';
+import 'progression_box.dart';
 
 /// Card "Oggi": registra l'esercizio di oggi con i valori già compilati,
 /// oppure mostra la seduta già fatta con Modifica, Elimina e Nuova seduta
@@ -43,6 +46,9 @@ class TodayLogCard extends StatefulWidget {
 class _TodayLogCardState extends State<TodayLogCard> {
   /// Recupero cambiato nel modulo e non ancora salvato.
   int? _editedRest;
+
+  /// L'utente ha scelto "Usa i valori dell'ultima volta" invece del suggerimento.
+  bool _useLastValues = false;
   Future<void> _save(LogEditorResult r) async {
     final log = WorkoutLog(
       id: const Uuid().v4(),
@@ -99,6 +105,12 @@ class _TodayLogCardState extends State<TodayLogCard> {
 
     final last = lastLogForExercise(logs, widget.exercise.name);
     final draft = prefillDraft(widget.exercise, last);
+    final suggestion = todayLog != null
+        ? ProgressionSuggestion.none
+        : suggestNext(widget.exercise, logsForExercise(logs, widget.exercise.name), now: now);
+    final differs = !suggestion.isNone && !listEquals(suggestion.sets, draft.sets);
+    final useSuggestion = differs && !_useLastValues;
+    final initialSets = useSuggestion ? suggestion.sets : draft.sets;
     final restSeconds = todayLog?.restSeconds ?? _editedRest ?? draft.restSeconds;
 
     Widget body;
@@ -156,7 +168,13 @@ class _TodayLogCardState extends State<TodayLogCard> {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (last != null)
+          if (!suggestion.isNone)
+            ProgressionBox(
+              suggestion: suggestion,
+              usingLastValues: !useSuggestion,
+              onToggle: differs ? () => setState(() => _useLastValues = !_useLastValues) : null,
+            )
+          else if (last != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
@@ -166,8 +184,8 @@ class _TodayLogCardState extends State<TodayLogCard> {
             ),
           LogEditor(
             // Si ricostruisce quando cambia lo storico di riferimento.
-            key: ValueKey('new-${widget.exercise.id}-${last?.id}-${widget.exercise.sets.length}'),
-            initialSets: draft.sets,
+            key: ValueKey('new-${widget.exercise.id}-${last?.id}-${widget.exercise.sets.length}-$useSuggestion'),
+            initialSets: initialSets,
             initialRest: draft.restSeconds,
             initialDate: now,
             onDirtyChanged: (dirty) {

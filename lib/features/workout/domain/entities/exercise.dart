@@ -11,6 +11,12 @@ abstract class Exercise with _$Exercise {
     required String name,
     required String description,
     required List<ExerciseSet> sets,
+
+    /// Di quanto aumentare il peso quando si completano tutte le serie.
+    @Default(2.5) double weightIncrement,
+
+    /// Suggerimento automatico della progressione nella card "Oggi".
+    @Default(true) bool progressionEnabled,
   }) = _Exercise;
 
   factory Exercise.fromJson(Map<String, dynamic> json) =>

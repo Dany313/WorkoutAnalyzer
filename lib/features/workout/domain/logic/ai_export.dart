@@ -4,6 +4,7 @@ import '../entities/workout_item.dart';
 import '../entities/workout_log.dart';
 import '../entities/workout_plan.dart';
 import 'log_queries.dart';
+import 'progression.dart';
 import 'workout_stats.dart';
 
 const String aiInstructions = '''
@@ -23,13 +24,15 @@ Analizza i dati e rispondi in italiano, in modo chiaro e pratico, con queste sez
 
 Basati solo sui dati forniti, senza inventarne. Se i dati non bastano per una valutazione affidabile, dillo e fammi le domande che ti servono (es. obiettivo, esperienza, sonno, dolori).''';
 
-String _setsTarget(Exercise exercise) {
+String _setsTarget(Exercise exercise, List<WorkoutLog> logs, DateTime now) {
   final sets = exercise.sets;
   if (sets.isEmpty) return '${exercise.name}: nessuna serie impostata';
   final reps = sets.map((s) => s.repsLabel).toList();
   final allSame = reps.every((r) => r == reps.first);
   final repsText = allSame ? '${sets.length}×${reps.first}' : '${sets.length} serie da ${reps.join('/')} rip';
-  return '${exercise.name}: $repsText, recupero ${formatRest(sets.first.restTimeSeconds)}';
+  final next = suggestNext(exercise, logsForExercise(logs, exercise.name), now: now);
+  final nextText = next.isNone ? '' : '; prossimo passo suggerito dall\'app: ${next.title}';
+  return '${exercise.name}: $repsText, recupero ${formatRest(sets.first.restTimeSeconds)}$nextText';
 }
 
 String _loggedSet(LoggedSet s) {
@@ -72,8 +75,9 @@ String buildAiExport({
       b.writeln('- ${session.name}');
       for (final item in session.items) {
         item.map(
-          single: (s) => b.writeln('  - ${_setsTarget(s.exercise)}'),
-          superset: (s) => b.writeln('  - Superserie: ${s.exercises.map(_setsTarget).join(' + ')}'),
+          single: (s) => b.writeln('  - ${_setsTarget(s.exercise, logs, now)}'),
+          superset: (s) =>
+              b.writeln('  - Superserie: ${s.exercises.map((e) => _setsTarget(e, logs, now)).join(' + ')}'),
         );
       }
     }

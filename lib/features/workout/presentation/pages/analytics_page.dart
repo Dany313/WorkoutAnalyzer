@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../library/domain/exercise_definition.dart';
+import '../../../library/domain/muscle_stats.dart';
+import '../../../library/presentation/library_cubit.dart';
+import '../../../library/presentation/muscle_volume_card.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
@@ -28,7 +32,14 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   static const _periods = [4, 8, 12];
 
   Future<void> _copyForAi(List<WorkoutPlan> plans, List<WorkoutLog> logs) async {
-    final text = buildAiExport(plans: plans, logs: logs, weeks: _weeks, now: DateTime.now(), planId: _planId);
+    final text = buildAiExport(
+      plans: plans,
+      logs: logs,
+      weeks: _weeks,
+      now: DateTime.now(),
+      planId: _planId,
+      definitions: context.read<LibraryCubit>().state.byId,
+    );
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -50,6 +61,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     final weeks = weeklyStats(logs, weeks: _weeks, now: now);
     final summaries = summarizeExercises(logs);
     final workouts = weeks.fold(0, (sum, w) => sum + w.workouts);
+    final definitions = context.select<LibraryCubit, Map<String, ExerciseDefinition>>((c) => c.state.byId);
+    final muscles = muscleVolume(logs, definitions, weeks: _weeks, now: now);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Analisi')),
@@ -89,6 +102,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                         points: [for (final w in weeks) ChartPoint(formatShortDate(w.weekStart), w.volume)],
                       ),
                     ),
+                  if (!muscles.isEmpty) MuscleVolumeCard(volume: muscles),
                   _buildExercises(summaries),
                 ],
                 _buildAiCard(plans, logs),

@@ -433,7 +433,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
           );
         }),
         const SizedBox(height: 16),
-        ProgressionSettings(exercise: exercise, onChanged: (e) => _replaceExercise(e, null)),
+        LinkedProgressionSettings(exercise: exercise, onPlanChanged: (e) => _replaceExercise(e, null)),
       ],
     );
   }
@@ -585,7 +585,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                           ),
                         );
                       }),
-                      ProgressionSettings(exercise: exercise, onChanged: (e) => _replaceExercise(e, exIndex)),
+                      LinkedProgressionSettings(exercise: exercise, onPlanChanged: (e) => _replaceExercise(e, exIndex)),
                       const SizedBox(height: 8),
                       SizedBox(
                         width: double.infinity,

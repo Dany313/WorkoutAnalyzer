@@ -23,6 +23,8 @@ _ExerciseDefinition _$ExerciseDefinitionFromJson(Map<String, dynamic> json) =>
           const [],
       equipment: $enumDecodeNullable(_$EquipmentEnumMap, json['equipment'],
           unknownValue: Equipment.altro),
+      weightIncrement: (json['weightIncrement'] as num?)?.toDouble() ?? 2.5,
+      progressionEnabled: json['progressionEnabled'] as bool? ?? true,
       isCustom: json['isCustom'] as bool? ?? false,
       archived: json['archived'] as bool? ?? false,
       mergedInto: json['mergedInto'] as String?,
@@ -38,6 +40,8 @@ Map<String, dynamic> _$ExerciseDefinitionToJson(_ExerciseDefinition instance) =>
           .map((e) => _$MuscleGroupEnumMap[e]!)
           .toList(),
       'equipment': _$EquipmentEnumMap[instance.equipment],
+      'weightIncrement': instance.weightIncrement,
+      'progressionEnabled': instance.progressionEnabled,
       'isCustom': instance.isCustom,
       'archived': instance.archived,
       'mergedInto': instance.mergedInto,

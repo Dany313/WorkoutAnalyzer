@@ -6,6 +6,9 @@ import '../entities/workout_plan.dart';
 import 'log_queries.dart';
 import 'progression.dart';
 import 'workout_stats.dart';
+import '../../../library/domain/exercise_definition.dart';
+import '../../../library/domain/library_logic.dart';
+import '../../../library/domain/muscle_stats.dart';
 
 const String aiInstructions = '''
 Sei un personal trainer esperto di allenamento con i pesi e programmazione della forza e dell'ipertrofia. Stai analizzando i dati di allenamento di un tuo assistito, che li ha registrati con un'app.
@@ -24,15 +27,18 @@ Analizza i dati e rispondi in italiano, in modo chiaro e pratico, con queste sez
 
 Basati solo sui dati forniti, senza inventarne. Se i dati non bastano per una valutazione affidabile, dillo e fammi le domande che ti servono (es. obiettivo, esperienza, sonno, dolori).''';
 
-String _setsTarget(Exercise exercise, List<WorkoutLog> logs, DateTime now) {
+String _setsTarget(Exercise planExercise, List<WorkoutLog> logs, DateTime now, Map<String, ExerciseDefinition> defs) {
+  final exercise = withLibrarySettings(planExercise, defs);
+  final muscle = defs[exercise.definitionId]?.primaryMuscle;
+  final name = muscle == null ? exercise.name : '${exercise.name} (${muscle.label.toLowerCase()})';
   final sets = exercise.sets;
-  if (sets.isEmpty) return '${exercise.name}: nessuna serie impostata';
+  if (sets.isEmpty) return '$name: nessuna serie impostata';
   final reps = sets.map((s) => s.repsLabel).toList();
   final allSame = reps.every((r) => r == reps.first);
   final repsText = allSame ? '${sets.length}×${reps.first}' : '${sets.length} serie da ${reps.join('/')} rip';
   final next = suggestNext(exercise, logsForExercise(logs, exercise.name, definitionId: exercise.definitionId), now: now);
   final nextText = next.isNone ? '' : '; prossimo passo suggerito dall\'app: ${next.title}';
-  return '${exercise.name}: $repsText, recupero ${formatRest(sets.first.restTimeSeconds)}$nextText';
+  return '$name: $repsText, recupero ${formatRest(sets.first.restTimeSeconds)}$nextText';
 }
 
 String _loggedSet(LoggedSet s) {
@@ -47,6 +53,9 @@ String buildAiExport({
   required int weeks,
   required DateTime now,
   String? planId,
+
+  /// Libreria esercizi: muscoli e impostazioni di progressione.
+  Map<String, ExerciseDefinition> definitions = const {},
 }) {
   final b = StringBuffer()
     ..writeln('# Analisi allenamenti')
@@ -75,9 +84,9 @@ String buildAiExport({
       b.writeln('- ${session.name}');
       for (final item in session.items) {
         item.map(
-          single: (s) => b.writeln('  - ${_setsTarget(s.exercise, logs, now)}'),
-          superset: (s) =>
-              b.writeln('  - Superserie: ${s.exercises.map((e) => _setsTarget(e, logs, now)).join(' + ')}'),
+          single: (s) => b.writeln('  - ${_setsTarget(s.exercise, logs, now, definitions)}'),
+          superset: (s) => b.writeln(
+              '  - Superserie: ${s.exercises.map((e) => _setsTarget(e, logs, now, definitions)).join(' + ')}'),
         );
       }
     }
@@ -131,6 +140,21 @@ String buildAiExport({
       if (s.stalled) 'FERMO da 3 sedute',
     ];
     b.writeln('- ${s.name}: ${parts.join(', ')}');
+  }
+
+  final muscles = muscleVolume(logs, definitions, weeks: weeks, now: now);
+  if (!muscles.isEmpty) {
+    b
+      ..writeln()
+      ..writeln('### Serie a settimana per muscolo')
+      ..writeln(muscles.completeWeeks == 0
+          ? '(settimana in corso; 1 serie per il muscolo principale, 0,5 per i secondari)'
+          : '(media di ${muscles.completeWeeks} settimane complete; 1 serie per il muscolo principale, 0,5 per i secondari)');
+    for (final m in muscles.muscles) {
+      final value = muscles.completeWeeks == 0 ? m.thisWeek : m.average;
+      b.writeln('- ${m.muscle.label}: ${value.round()} (questa settimana ${m.thisWeek.round()})');
+    }
+    if (muscles.withoutMuscle > 0) b.writeln('- Senza muscolo indicato: ${muscles.withoutMuscle.round()}');
   }
 
   return b.toString().trimRight();

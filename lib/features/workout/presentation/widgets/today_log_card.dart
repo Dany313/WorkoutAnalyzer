@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../library/domain/exercise_definition.dart';
+import '../../../library/domain/library_logic.dart';
+import '../../../library/presentation/library_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
@@ -108,7 +111,11 @@ class _TodayLogCardState extends State<TodayLogCard> {
     final draft = prefillDraft(widget.exercise, last);
     final suggestion = todayLog != null
         ? ProgressionSuggestion.none
-        : suggestNext(widget.exercise, logsForExercise(logs, widget.exercise.name, definitionId: widget.exercise.definitionId), now: now);
+        : suggestNext(
+            withLibrarySettings(
+                widget.exercise, context.select<LibraryCubit, Map<String, ExerciseDefinition>>((c) => c.state.byId)),
+            logsForExercise(logs, widget.exercise.name, definitionId: widget.exercise.definitionId),
+            now: now);
     final differs = !suggestion.isNone && !listEquals(suggestion.sets, draft.sets);
     final useSuggestion = differs && !_useLastValues;
     final initialSets = useSuggestion ? suggestion.sets : draft.sets;

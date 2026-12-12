@@ -48,6 +48,10 @@ abstract class ExerciseDefinition with _$ExerciseDefinition {
     @Default([]) List<MuscleGroup> secondaryMuscles,
     @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
 
+    /// Progressione (FR-03), valida in tutte le schede.
+    @Default(2.5) double weightIncrement,
+    @Default(true) bool progressionEnabled,
+
     /// Creato dall'utente (non dal catalogo).
     @Default(false) bool isCustom,
 

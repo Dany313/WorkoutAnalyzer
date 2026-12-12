@@ -56,6 +56,11 @@ class FakeLibraryRepository implements LibraryRepository {
   Future<List<ExerciseDefinition>> getAll() async => store.values.toList();
 
   Set<String> dismissed = {};
+  final done = <String>{};
+  @override
+  Future<bool> isDone(String step) async => done.contains(step);
+  @override
+  Future<void> markDone(String step) async => done.add(step);
   @override
   Future<Set<String>> dismissedPairs() async => dismissed;
   @override

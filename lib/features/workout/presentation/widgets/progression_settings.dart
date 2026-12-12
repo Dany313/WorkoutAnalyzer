@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../library/domain/exercise_definition.dart';
+import '../../../library/domain/library_logic.dart';
+import '../../../library/presentation/library_cubit.dart';
 
 import '../../../../core/presentation/widgets/number_picker_sheet.dart';
 import '../../../../core/utils/format.dart';
@@ -10,7 +15,10 @@ class ProgressionSettings extends StatelessWidget {
   final Exercise exercise;
   final ValueChanged<Exercise> onChanged;
 
-  const ProgressionSettings({super.key, required this.exercise, required this.onChanged});
+  /// Le impostazioni valgono in tutte le schede (esercizio della libreria).
+  final bool shared;
+
+  const ProgressionSettings({super.key, required this.exercise, required this.onChanged, this.shared = false});
 
   void _editIncrement(BuildContext context) {
     final current = exercise.weightIncrement;
@@ -34,6 +42,7 @@ class ProgressionSettings extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Progressione', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        if (shared) Text('Vale in tutte le schede.', style: theme.textTheme.bodySmall),
         ListTile(
           contentPadding: EdgeInsets.zero,
           minTileHeight: 48,
@@ -57,6 +66,33 @@ class ProgressionSettings extends StatelessWidget {
           onChanged: (v) => onChanged(exercise.copyWith(progressionEnabled: v)),
         ),
       ],
+    );
+  }
+}
+
+/// [ProgressionSettings] per un esercizio della scheda: se è collegato alla
+/// libreria le impostazioni valgono in tutte le schede e si salvano lì.
+class LinkedProgressionSettings extends StatelessWidget {
+  final Exercise exercise;
+  final ValueChanged<Exercise> onPlanChanged;
+
+  const LinkedProgressionSettings({super.key, required this.exercise, required this.onPlanChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final def = context.select<LibraryCubit, ExerciseDefinition?>(
+        (c) => exercise.definitionId == null ? null : c.state.byId[exercise.definitionId]);
+    if (def == null) return ProgressionSettings(exercise: exercise, onChanged: onPlanChanged);
+    return ProgressionSettings(
+      exercise: withLibrarySettings(exercise, {def.id: def}),
+      shared: true,
+      onChanged: (e) {
+        context.read<LibraryCubit>().update(
+              def.copyWith(weightIncrement: e.weightIncrement, progressionEnabled: e.progressionEnabled),
+            );
+        // Anche la copia nella scheda resta allineata (export, versioni precedenti).
+        onPlanChanged(e);
+      },
     );
   }
 }

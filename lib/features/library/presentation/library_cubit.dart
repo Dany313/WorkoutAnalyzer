@@ -61,6 +61,13 @@ class LibraryCubit extends Cubit<LibraryState> {
       final seeds = missingSeeds(existing, await catalog());
       if (seeds.isNotEmpty) await library.apply(definitions: seeds);
       await linkAll();
+      if (!await library.isDone('plan_settings')) {
+        final (allPlans, _) = await _data();
+        final adopted = adoptPlanSettings(await library.getAll(), allPlans);
+        if (adopted.isNotEmpty) await library.apply(definitions: adopted);
+        await library.markDone('plan_settings');
+        await load();
+      }
     } catch (e, st) {
       debugPrint('Libreria esercizi: $e\n$st');
       emit(state.copyWith(loaded: true, error: e.toString()));
@@ -85,9 +92,10 @@ class LibraryCubit extends Cubit<LibraryState> {
 
   /// Collega ciò che non è ancora collegato (dati vecchi, schede importate,
   /// backup ripristinati). Restituisce true se schede o storico sono cambiati.
-  Future<bool> linkAll() async {
+  Future<bool> linkAll({Map<String, MuscleGroup> muscleHints = const {}}) async {
     final (allPlans, allLogs) = await _data();
-    final result = planLinks(definitions: await library.getAll(), plans: allPlans, logs: allLogs);
+    final result =
+        planLinks(definitions: await library.getAll(), plans: allPlans, logs: allLogs, muscleHints: muscleHints);
     if (!result.isEmpty) {
       await library.apply(
         definitions: result.definitions,

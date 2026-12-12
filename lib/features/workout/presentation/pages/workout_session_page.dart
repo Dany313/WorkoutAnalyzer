@@ -13,6 +13,8 @@ import '../bloc/workout_cubit.dart';
 import '../bloc/workout_log_cubit.dart';
 import '../../domain/entities/workout_log.dart';
 import '../widgets/exercise_status.dart';
+import '../../../library/domain/exercise_definition.dart';
+import '../../../library/presentation/library_cubit.dart';
 import '../../../library/presentation/edit_exercise_sheet.dart';
 import '../../../library/presentation/exercise_picker_sheet.dart';
 
@@ -63,9 +65,11 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                 message: 'Aggiungi il tuo primo esercizio o superserie a questa seduta.',
               )
             : ListView.builder(
-                padding: const EdgeInsets.only(top: 16, bottom: 80),
-                itemCount: _session.items.length,
-                itemBuilder: (context, index) {
+                padding: const EdgeInsets.only(top: 8, bottom: 80),
+                itemCount: _session.items.length + 1,
+                itemBuilder: (context, i) {
+                  if (i == 0) return _MuscleSummary(session: _session);
+                  final index = i - 1;
                   final item = _session.items[index];
                   return item.map(
                     single: (singleItem) => _buildSingleExerciseCard(singleItem.exercise, index),
@@ -112,6 +116,7 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                         fontWeight: FontWeight.bold,
                       ),
                 ),
+                _PrimaryMuscle(definitionId: exercise.definitionId),
                 if (exercise.description.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
@@ -360,6 +365,45 @@ class _ItemBadge extends StatelessWidget {
       child: done
           ? Icon(Icons.check, color: Theme.of(context).colorScheme.onPrimary)
           : Text('${index + 1}', style: TextStyle(color: primary, fontWeight: FontWeight.bold)),
+    );
+  }
+}
+
+
+/// Muscolo principale sotto il nome dell'esercizio (se indicato).
+class _PrimaryMuscle extends StatelessWidget {
+  final String? definitionId;
+  const _PrimaryMuscle({required this.definitionId});
+
+  @override
+  Widget build(BuildContext context) {
+    final muscle = context.select<LibraryCubit, MuscleGroup?>(
+        (c) => definitionId == null ? null : c.state.byId[definitionId]?.primaryMuscle);
+    if (muscle == null) return const SizedBox.shrink();
+    return Text(muscle.label, style: Theme.of(context).textTheme.bodySmall);
+  }
+}
+
+/// In testa alla seduta: i muscoli principali allenati, es. "Petto · Spalle · Tricipiti".
+class _MuscleSummary extends StatelessWidget {
+  final WorkoutSession session;
+  const _MuscleSummary({required this.session});
+
+  @override
+  Widget build(BuildContext context) {
+    final defs = context.select<LibraryCubit, Map<String, ExerciseDefinition>>((c) => c.state.byId);
+    final muscles = <MuscleGroup>{
+      for (final item in session.items)
+        for (final e in item.map(single: (s) => [s.exercise], superset: (s) => s.exercises))
+          if (defs[e.definitionId]?.primaryMuscle case final m?) m,
+    };
+    if (muscles.isEmpty) return const SizedBox(height: 8);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+      child: Text(
+        muscles.map((m) => m.label).join(' · '),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
     );
   }
 }

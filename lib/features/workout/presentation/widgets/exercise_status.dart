@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../library/domain/exercise_definition.dart';
+import '../../../library/domain/library_logic.dart';
+import '../../../library/presentation/library_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/utils/format.dart';
 import '../../domain/entities/exercise.dart';
@@ -30,7 +33,9 @@ class ExerciseStatusLine extends StatelessWidget {
 
     // Se oggi si sale di peso, la riga lo dice: "Ultima: 60 kg → oggi 62.5 kg ↑".
     final suggestion = today == null
-        ? suggestNext(exercise, logsForExercise(logs, exercise.name, definitionId: exercise.definitionId), now: DateTime.now())
+        ? suggestNext(withLibrarySettings(exercise, context.select<LibraryCubit, Map<String, ExerciseDefinition>>((c) => c.state.byId)),
+            logsForExercise(logs, exercise.name, definitionId: exercise.definitionId),
+            now: DateTime.now())
         : ProgressionSuggestion.none;
     final up = suggestion.kind == ProgressionKind.increaseWeight;
 

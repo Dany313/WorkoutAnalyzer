@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../workout/domain/entities/exercise.dart';
+import '../../workout/presentation/widgets/progression_settings.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -65,6 +67,23 @@ class ExerciseDetailPage extends StatelessWidget {
         children: [
           _HeaderCard(definition: def),
           ExerciseProgress(logs: history),
+          AppCard(
+            margin: const EdgeInsets.only(bottom: 16),
+            child: ProgressionSettings(
+              shared: true,
+              exercise: Exercise(
+                id: def.id,
+                name: def.name,
+                description: '',
+                sets: const [],
+                weightIncrement: def.weightIncrement,
+                progressionEnabled: def.progressionEnabled,
+              ),
+              onChanged: (e) => context.read<LibraryCubit>().update(
+                    def.copyWith(weightIncrement: e.weightIncrement, progressionEnabled: e.progressionEnabled),
+                  ),
+            ),
+          ),
           LogHistoryList(logs: history),
           _UsedInCard(uses: uses),
           const SizedBox(height: 8),

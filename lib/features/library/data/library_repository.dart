@@ -16,6 +16,10 @@ abstract class LibraryRepository {
   Future<Set<String>> dismissedPairs();
   Future<void> saveDismissedPairs(Set<String> pairs);
 
+  /// Migrazioni dei dati da fare una volta sola.
+  Future<bool> isDone(String step);
+  Future<void> markDone(String step);
+
   /// Salva definizioni, schede e registrazioni in un'unica transazione:
   /// collegamenti e rinomine non restano mai a metà.
   Future<void> apply({
@@ -56,6 +60,19 @@ class SqliteLibraryRepository implements LibraryRepository {
   Future<void> saveDismissedPairs(Set<String> pairs) async {
     final db = await dbHelper.database;
     await db.insert('app_settings', {'key': _dismissedKey, 'value': jsonEncode(pairs.toList())},
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  @override
+  Future<bool> isDone(String step) async {
+    final db = await dbHelper.database;
+    return (await db.query('app_settings', where: 'key = ?', whereArgs: ['library_done_$step'])).isNotEmpty;
+  }
+
+  @override
+  Future<void> markDone(String step) async {
+    final db = await dbHelper.database;
+    await db.insert('app_settings', {'key': 'library_done_$step', 'value': DateTime.now().toIso8601String()},
         conflictAlgorithm: ConflictAlgorithm.replace);
   }
 

@@ -184,6 +184,9 @@ LinkResult planLinks({
   required List<WorkoutPlan> plans,
   required List<WorkoutLog> logs,
   String Function()? newId,
+
+  /// Muscolo indicato nel JSON importato (`"muscle": "petto"`), per nome.
+  Map<String, MuscleGroup> muscleHints = const {},
 }) {
   final makeId = newId ?? () => 'custom.${const Uuid().v4()}';
   final byId = {for (final d in definitions) d.id: d};
@@ -253,7 +256,12 @@ LinkResult planLinks({
       changed[adopted.id] = adopted;
       return adopted;
     }
-    final d = ExerciseDefinition(id: makeId(), name: name.trim().replaceAll(RegExp(r'\s+'), ' '), isCustom: true);
+    final d = ExerciseDefinition(
+      id: makeId(),
+      name: name.trim().replaceAll(RegExp(r'\s+'), ' '),
+      isCustom: true,
+      primaryMuscle: muscleHints[key],
+    );
     byKey[key] = d;
     byId[d.id] = d;
     claimed.add(d.id);
@@ -423,4 +431,50 @@ bool isInAnyPlan(Iterable<WorkoutPlan> plans, String definitionId) =>
   int score(ExerciseDefinition d) =>
       (usage[d.id]?.sessions ?? 0) * 4 + (d.isCustom ? 0 : 2) + (d.primaryMuscle != null ? 1 : 0);
   return score(b) > score(a) ? (a, b) : (b, a);
+}
+
+/// L'esercizio della scheda con le impostazioni di progressione della libreria
+/// (FR-04 §11.4): sono le stesse in tutte le schede.
+Exercise withLibrarySettings(Exercise e, Map<String, ExerciseDefinition> definitions) {
+  final d = e.definitionId == null ? null : definitions[e.definitionId];
+  if (d == null) return e;
+  return e.copyWith(weightIncrement: d.weightIncrement, progressionEnabled: d.progressionEnabled);
+}
+
+/// Una volta sola, al passaggio alla 1.11.0: le impostazioni di progressione
+/// scelte nelle schede passano alla libreria (se più schede differiscono,
+/// vince la prima diversa dal valore predefinito).
+List<ExerciseDefinition> adoptPlanSettings(List<ExerciseDefinition> definitions, List<WorkoutPlan> plans) {
+  final byId = {for (final d in definitions) d.id: d};
+  final changed = <String, ExerciseDefinition>{};
+  for (final e in allExercises(plans)) {
+    final d = changed[e.definitionId] ?? byId[e.definitionId];
+    if (d == null) continue;
+    var updated = d;
+    if (e.weightIncrement != 2.5 && d.weightIncrement == 2.5) updated = updated.copyWith(weightIncrement: e.weightIncrement);
+    if (!e.progressionEnabled && d.progressionEnabled) updated = updated.copyWith(progressionEnabled: false);
+    if (updated != d) changed[d.id] = updated;
+  }
+  return changed.values.toList();
+}
+
+/// Muscoli indicati in un JSON di scheda (`"muscle": "petto"` accanto al nome),
+/// per collegare gli esercizi nuovi già con il loro muscolo.
+Map<String, MuscleGroup> muscleHintsFromJson(Object? json) {
+  final hints = <String, MuscleGroup>{};
+  void visit(Object? node) {
+    if (node is Map) {
+      final name = node['name'], muscle = node['muscle'];
+      if (name is String && muscle is String) {
+        final m = MuscleGroup.values.where((g) => g.name == searchKey(muscle) || searchKey(g.label) == searchKey(muscle));
+        if (m.isNotEmpty) hints[linkKey(name)] = m.first;
+      }
+      node.values.forEach(visit);
+    } else if (node is List) {
+      node.forEach(visit);
+    }
+  }
+
+  visit(json);
+  return hints;
 }

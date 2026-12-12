@@ -24,6 +24,10 @@ mixin _$ExerciseDefinition {
   @JsonKey(unknownEnumValue: Equipment.altro)
   Equipment? get equipment;
 
+  /// Progressione (FR-03), valida in tutte le schede.
+  double get weightIncrement;
+  bool get progressionEnabled;
+
   /// Creato dall'utente (non dal catalogo).
   bool get isCustom;
 
@@ -59,6 +63,10 @@ mixin _$ExerciseDefinition {
                 .equals(other.secondaryMuscles, secondaryMuscles) &&
             (identical(other.equipment, equipment) ||
                 other.equipment == equipment) &&
+            (identical(other.weightIncrement, weightIncrement) ||
+                other.weightIncrement == weightIncrement) &&
+            (identical(other.progressionEnabled, progressionEnabled) ||
+                other.progressionEnabled == progressionEnabled) &&
             (identical(other.isCustom, isCustom) ||
                 other.isCustom == isCustom) &&
             (identical(other.archived, archived) ||
@@ -77,13 +85,15 @@ mixin _$ExerciseDefinition {
       primaryMuscle,
       const DeepCollectionEquality().hash(secondaryMuscles),
       equipment,
+      weightIncrement,
+      progressionEnabled,
       isCustom,
       archived,
       mergedInto);
 
   @override
   String toString() {
-    return 'ExerciseDefinition(id: $id, name: $name, aliases: $aliases, primaryMuscle: $primaryMuscle, secondaryMuscles: $secondaryMuscles, equipment: $equipment, isCustom: $isCustom, archived: $archived, mergedInto: $mergedInto)';
+    return 'ExerciseDefinition(id: $id, name: $name, aliases: $aliases, primaryMuscle: $primaryMuscle, secondaryMuscles: $secondaryMuscles, equipment: $equipment, weightIncrement: $weightIncrement, progressionEnabled: $progressionEnabled, isCustom: $isCustom, archived: $archived, mergedInto: $mergedInto)';
   }
 }
 
@@ -100,6 +110,8 @@ abstract mixin class $ExerciseDefinitionCopyWith<$Res> {
       @JsonKey(unknownEnumValue: MuscleGroup.altro) MuscleGroup? primaryMuscle,
       List<MuscleGroup> secondaryMuscles,
       @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
+      double weightIncrement,
+      bool progressionEnabled,
       bool isCustom,
       bool archived,
       String? mergedInto});
@@ -124,6 +136,8 @@ class _$ExerciseDefinitionCopyWithImpl<$Res>
     Object? primaryMuscle = freezed,
     Object? secondaryMuscles = null,
     Object? equipment = freezed,
+    Object? weightIncrement = null,
+    Object? progressionEnabled = null,
     Object? isCustom = null,
     Object? archived = null,
     Object? mergedInto = freezed,
@@ -153,6 +167,14 @@ class _$ExerciseDefinitionCopyWithImpl<$Res>
           ? _self.equipment
           : equipment // ignore: cast_nullable_to_non_nullable
               as Equipment?,
+      weightIncrement: null == weightIncrement
+          ? _self.weightIncrement
+          : weightIncrement // ignore: cast_nullable_to_non_nullable
+              as double,
+      progressionEnabled: null == progressionEnabled
+          ? _self.progressionEnabled
+          : progressionEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
       isCustom: null == isCustom
           ? _self.isCustom
           : isCustom // ignore: cast_nullable_to_non_nullable
@@ -270,6 +292,8 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             MuscleGroup? primaryMuscle,
             List<MuscleGroup> secondaryMuscles,
             @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
+            double weightIncrement,
+            bool progressionEnabled,
             bool isCustom,
             bool archived,
             String? mergedInto)?
@@ -286,6 +310,8 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             _that.primaryMuscle,
             _that.secondaryMuscles,
             _that.equipment,
+            _that.weightIncrement,
+            _that.progressionEnabled,
             _that.isCustom,
             _that.archived,
             _that.mergedInto);
@@ -317,6 +343,8 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             MuscleGroup? primaryMuscle,
             List<MuscleGroup> secondaryMuscles,
             @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
+            double weightIncrement,
+            bool progressionEnabled,
             bool isCustom,
             bool archived,
             String? mergedInto)
@@ -332,6 +360,8 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             _that.primaryMuscle,
             _that.secondaryMuscles,
             _that.equipment,
+            _that.weightIncrement,
+            _that.progressionEnabled,
             _that.isCustom,
             _that.archived,
             _that.mergedInto);
@@ -362,6 +392,8 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             MuscleGroup? primaryMuscle,
             List<MuscleGroup> secondaryMuscles,
             @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
+            double weightIncrement,
+            bool progressionEnabled,
             bool isCustom,
             bool archived,
             String? mergedInto)?
@@ -377,6 +409,8 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             _that.primaryMuscle,
             _that.secondaryMuscles,
             _that.equipment,
+            _that.weightIncrement,
+            _that.progressionEnabled,
             _that.isCustom,
             _that.archived,
             _that.mergedInto);
@@ -396,6 +430,8 @@ class _ExerciseDefinition extends ExerciseDefinition {
       @JsonKey(unknownEnumValue: MuscleGroup.altro) this.primaryMuscle,
       List<MuscleGroup> secondaryMuscles = const [],
       @JsonKey(unknownEnumValue: Equipment.altro) this.equipment,
+      this.weightIncrement = 2.5,
+      this.progressionEnabled = true,
       this.isCustom = false,
       this.archived = false,
       this.mergedInto})
@@ -434,6 +470,14 @@ class _ExerciseDefinition extends ExerciseDefinition {
   @override
   @JsonKey(unknownEnumValue: Equipment.altro)
   final Equipment? equipment;
+
+  /// Progressione (FR-03), valida in tutte le schede.
+  @override
+  @JsonKey()
+  final double weightIncrement;
+  @override
+  @JsonKey()
+  final bool progressionEnabled;
 
   /// Creato dall'utente (non dal catalogo).
   @override
@@ -479,6 +523,10 @@ class _ExerciseDefinition extends ExerciseDefinition {
                 .equals(other._secondaryMuscles, _secondaryMuscles) &&
             (identical(other.equipment, equipment) ||
                 other.equipment == equipment) &&
+            (identical(other.weightIncrement, weightIncrement) ||
+                other.weightIncrement == weightIncrement) &&
+            (identical(other.progressionEnabled, progressionEnabled) ||
+                other.progressionEnabled == progressionEnabled) &&
             (identical(other.isCustom, isCustom) ||
                 other.isCustom == isCustom) &&
             (identical(other.archived, archived) ||
@@ -497,13 +545,15 @@ class _ExerciseDefinition extends ExerciseDefinition {
       primaryMuscle,
       const DeepCollectionEquality().hash(_secondaryMuscles),
       equipment,
+      weightIncrement,
+      progressionEnabled,
       isCustom,
       archived,
       mergedInto);
 
   @override
   String toString() {
-    return 'ExerciseDefinition(id: $id, name: $name, aliases: $aliases, primaryMuscle: $primaryMuscle, secondaryMuscles: $secondaryMuscles, equipment: $equipment, isCustom: $isCustom, archived: $archived, mergedInto: $mergedInto)';
+    return 'ExerciseDefinition(id: $id, name: $name, aliases: $aliases, primaryMuscle: $primaryMuscle, secondaryMuscles: $secondaryMuscles, equipment: $equipment, weightIncrement: $weightIncrement, progressionEnabled: $progressionEnabled, isCustom: $isCustom, archived: $archived, mergedInto: $mergedInto)';
   }
 }
 
@@ -522,6 +572,8 @@ abstract mixin class _$ExerciseDefinitionCopyWith<$Res>
       @JsonKey(unknownEnumValue: MuscleGroup.altro) MuscleGroup? primaryMuscle,
       List<MuscleGroup> secondaryMuscles,
       @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
+      double weightIncrement,
+      bool progressionEnabled,
       bool isCustom,
       bool archived,
       String? mergedInto});
@@ -546,6 +598,8 @@ class __$ExerciseDefinitionCopyWithImpl<$Res>
     Object? primaryMuscle = freezed,
     Object? secondaryMuscles = null,
     Object? equipment = freezed,
+    Object? weightIncrement = null,
+    Object? progressionEnabled = null,
     Object? isCustom = null,
     Object? archived = null,
     Object? mergedInto = freezed,
@@ -575,6 +629,14 @@ class __$ExerciseDefinitionCopyWithImpl<$Res>
           ? _self.equipment
           : equipment // ignore: cast_nullable_to_non_nullable
               as Equipment?,
+      weightIncrement: null == weightIncrement
+          ? _self.weightIncrement
+          : weightIncrement // ignore: cast_nullable_to_non_nullable
+              as double,
+      progressionEnabled: null == progressionEnabled
+          ? _self.progressionEnabled
+          : progressionEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
       isCustom: null == isCustom
           ? _self.isCustom
           : isCustom // ignore: cast_nullable_to_non_nullable

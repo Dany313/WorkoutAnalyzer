@@ -46,6 +46,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Panca piana'), 200);
     expect(find.text('+17.9%'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Panca piana'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Panca piana'));
     await tester.pumpAndSettle();
     expect(find.text('Forza'), findsOneWidget);

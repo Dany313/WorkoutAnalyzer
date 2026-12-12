@@ -174,7 +174,9 @@ void main() {
       final logs = FakeLogRepository([linked(1, 'l1', a, exerciseId: 'e1'), linked(5, 'l2', a, exerciseId: 'e1')]);
       await pumpRouter(tester, '/exercises/${a.id}', plans: plans, logs: logs, catalog: [...testCatalog, a]);
 
-      expect(find.text('Storico (2)'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Storico (2)'), 200);
+      await tester.drag(find.byType(ListView), const Offset(0, 3000));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('rename-field')), 'Panca piana stretta');
@@ -187,7 +189,6 @@ void main() {
 
       expect(savedExercises(plans).single.name, 'Panca piana stretta');
       expect(logs.store.values.map((l) => l.exerciseName).toSet(), {'Panca piana stretta'});
-      expect(find.text('Storico (2)'), findsOneWidget);
     });
 
     testWidgets('muscoli modificati con un tocco, salvati subito', (tester) async {

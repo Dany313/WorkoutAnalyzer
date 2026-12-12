@@ -13,6 +13,8 @@ import '../../../../core/presentation/widgets/empty_state_widget.dart';
 import '../../../../core/presentation/widgets/app_card.dart';
 import '../../../../core/presentation/widgets/app_version_text.dart';
 import '../../../update/presentation/update_banner.dart';
+import '../../../backup/domain/backup_data.dart';
+import '../../../backup/presentation/backup_reminder_banner.dart';
 import '../../../../core/presentation/widgets/confirm_delete_dialog.dart';
 
 class WorkoutPlansPage extends StatelessWidget {
@@ -34,11 +36,26 @@ class WorkoutPlansPage extends StatelessWidget {
             onPressed: () => _showImportDialog(context),
             tooltip: 'Importa Piano JSON',
           ),
+          PopupMenuButton<String>(
+            tooltip: 'Altro',
+            onSelected: (route) => context.push(route),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: '/backup',
+                child: ListTile(
+                  leading: Icon(Icons.settings_backup_restore),
+                  title: Text('Backup e ripristino'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       body: Column(
         children: [
           const UpdateBanner(),
+          const BackupReminderBanner(),
           Expanded(child: BlocBuilder<WorkoutCubit, WorkoutState>(
             builder: (context, state) {
               return state.when(
@@ -276,6 +293,10 @@ class WorkoutPlansPage extends StatelessWidget {
   void _processImportedJson(BuildContext context, String jsonString) {
     try {
       final jsonData = jsonDecode(jsonString);
+      if (isBackupJson(jsonData)) {
+        _offerRestore(context, jsonString);
+        return;
+      }
       final importedPlan = WorkoutPlan.fromJson(jsonData);
       final newPlan = clonePlanWithNewIds(importedPlan);
 
@@ -286,6 +307,28 @@ class WorkoutPlansPage extends StatelessWidget {
     } catch (e) {
       _showError(context, e.toString());
     }
+  }
+
+  /// Un backup completo scelto da "Importa Piano": lo si apre nella pagina di ripristino.
+  void _offerRestore(BuildContext context, String jsonString) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Backup completo'),
+        content: const Text(
+            'Questo è un backup completo, non una singola scheda. Vuoi aprirlo nella pagina di ripristino?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annulla')),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              context.push('/backup', extra: jsonString);
+            },
+            child: const Text('Apri ripristino'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showError(BuildContext context, String error) {

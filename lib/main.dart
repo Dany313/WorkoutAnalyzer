@@ -10,6 +10,11 @@ import 'features/timer/rest_timer_cubit.dart';
 import 'features/timer/rest_timer_platform.dart';
 import 'features/timer/rest_timer_widgets.dart';
 import 'features/update/data/update_service.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'core/database/database_helper.dart';
+import 'features/backup/data/backup_files.dart';
+import 'features/backup/data/backup_store.dart';
+import 'features/backup/presentation/backup_cubit.dart';
 import 'features/update/presentation/update_cubit.dart';
 
 void main() async {
@@ -29,6 +34,14 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (_) => di.sl<WorkoutLogCubit>()..load()),
         // All'avvio controlla in silenzio se su GitHub c'è una versione più nuova.
         BlocProvider(create: (_) => UpdateCubit(service: GitHubUpdateService())..check(silent: true)),
+        // Backup: data dell'ultimo backup per il promemoria sulla home.
+        BlocProvider(
+          create: (_) => BackupCubit(
+            store: BackupStore(dbHelper: di.sl<DatabaseHelper>()),
+            files: DeviceBackupFiles(),
+            appVersion: () async => (await PackageInfo.fromPlatform()).version,
+          )..load(),
+        ),
         // Timer di recupero: vivono qui, così restano attivi cambiando pagina.
         BlocProvider(create: (_) => RestTimerCubit(platform: AndroidRestTimerPlatform())),
       ],

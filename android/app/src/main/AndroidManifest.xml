@@ -8,7 +8,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- allowBackup: l'Auto Backup di Android salva anche il database
+         (cartella databases/) sull'account Google, come rete di sicurezza. -->
     <application
+        android:allowBackup="true"
         android:label="Workout Analyzer"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

@@ -3,6 +3,7 @@ import '../../features/workout/domain/entities/workout_plan.dart';
 import '../../features/workout/domain/entities/workout_session.dart';
 import '../../features/workout/domain/entities/workout_item.dart';
 import '../../features/update/presentation/update_page.dart';
+import '../../features/backup/presentation/backup_page.dart';
 import '../../features/workout/presentation/pages/analytics_page.dart';
 import '../../features/workout/presentation/pages/workout_plans_page.dart';
 import '../../features/workout/presentation/pages/workout_plan_detail_page.dart';
@@ -19,6 +20,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/updates',
       builder: (context, state) => const UpdatePage(),
+    ),
+    GoRoute(
+      path: '/backup',
+      builder: (context, state) => BackupPage(initialText: state.extra as String?),
     ),
     GoRoute(
       path: '/analytics',

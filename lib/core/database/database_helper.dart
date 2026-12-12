@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
 class DatabaseHelper {
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
   static const String defaultFileName = 'workout_analyzer.db';
 
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -49,6 +49,7 @@ class DatabaseHelper {
       )
     ''');
     await _createLogsTable(db);
+    await _createSettingsTable(db);
   }
 
   /// Le migrazioni aggiungono solo tabelle: i dati esistenti
@@ -57,6 +58,19 @@ class DatabaseHelper {
     if (oldVersion < 2) {
       await _createLogsTable(db);
     }
+    if (oldVersion < 3) {
+      await _createSettingsTable(db);
+    }
+  }
+
+  /// Piccole impostazioni dell'app (es. data dell'ultimo backup).
+  static Future<void> _createSettingsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
   }
 
   static Future<void> _createLogsTable(Database db) async {

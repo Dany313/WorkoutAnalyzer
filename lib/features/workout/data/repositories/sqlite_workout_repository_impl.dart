@@ -11,6 +11,12 @@ class SqliteWorkoutRepositoryImpl implements WorkoutRepository {
 
   SqliteWorkoutRepositoryImpl({required this.dbHelper});
 
+  /// Riga della tabella `workout_plans` (usata anche dal backup).
+  static Map<String, Object?> toRow(WorkoutPlan plan) => {'id': plan.id, 'data': jsonEncode(plan.toJson())};
+
+  static WorkoutPlan fromRow(Map<String, Object?> row) =>
+      WorkoutPlan.fromJson(jsonDecode(row['data'] as String) as Map<String, dynamic>);
+
   @override
   Future<Either<Failure, List<WorkoutPlan>>> getWorkoutPlans() async {
     try {

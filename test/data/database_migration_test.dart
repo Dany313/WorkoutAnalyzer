@@ -54,6 +54,8 @@ void main() {
 
     final db = await helper.database;
     expect(await db.getVersion(), DatabaseHelper.dbVersion);
+    final tables = (await db.query('sqlite_master', where: "type = 'table'")).map((r) => r['name']).toSet();
+    expect(tables, containsAll(['workout_logs', 'app_settings']));
 
     final loaded = (await plans.getWorkoutPlans()).getOrElse(() => throw 'errore lettura');
     expect(loaded, hasLength(1));
@@ -83,7 +85,7 @@ void main() {
     final helper = DatabaseHelper.forTesting(path: dbPath, factory: databaseFactoryFfi);
     final db = await helper.database;
     final tables = (await db.query('sqlite_master', where: "type = 'table'")).map((r) => r['name']).toSet();
-    expect(tables, containsAll(['workout_plans', 'workout_logs']));
+    expect(tables, containsAll(['workout_plans', 'workout_logs', 'app_settings']));
     await helper.close();
   });
 

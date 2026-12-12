@@ -13,15 +13,26 @@ class SqliteWorkoutLogRepositoryImpl implements WorkoutLogRepository {
 
   static const _table = 'workout_logs';
 
+  /// Riga della tabella `workout_logs` (usata anche dal backup).
+  static Map<String, Object?> toRow(WorkoutLog log) => {
+        'id': log.id,
+        'exercise_id': log.exerciseId,
+        'exercise_key': log.exerciseKey,
+        'plan_id': log.planId,
+        'session_id': log.sessionId,
+        'date': log.date.toIso8601String(),
+        'data': jsonEncode(log.toJson()),
+      };
+
+  static WorkoutLog fromRow(Map<String, Object?> row) =>
+      WorkoutLog.fromJson(jsonDecode(row['data'] as String) as Map<String, dynamic>);
+
   @override
   Future<Either<Failure, List<WorkoutLog>>> getAllLogs() async {
     try {
       final db = await dbHelper.database;
       final rows = await db.query(_table, orderBy: 'date ASC');
-      final logs = rows
-          .map((row) => WorkoutLog.fromJson(
-              jsonDecode(row['data'] as String) as Map<String, dynamic>))
-          .toList();
+      final logs = rows.map(fromRow).toList();
       return Right(logs);
     } catch (e) {
       return Left(CacheFailure(e.toString()));
@@ -32,19 +43,7 @@ class SqliteWorkoutLogRepositoryImpl implements WorkoutLogRepository {
   Future<Either<Failure, void>> saveLog(WorkoutLog log) async {
     try {
       final db = await dbHelper.database;
-      await db.insert(
-        _table,
-        {
-          'id': log.id,
-          'exercise_id': log.exerciseId,
-          'exercise_key': log.exerciseKey,
-          'plan_id': log.planId,
-          'session_id': log.sessionId,
-          'date': log.date.toIso8601String(),
-          'data': jsonEncode(log.toJson()),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await db.insert(_table, toRow(log), conflictAlgorithm: ConflictAlgorithm.replace);
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure(e.toString()));

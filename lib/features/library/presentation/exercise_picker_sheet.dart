@@ -6,6 +6,7 @@ import '../../workout/presentation/bloc/workout_log_cubit.dart';
 import '../domain/exercise_definition.dart';
 import '../domain/library_logic.dart';
 import 'library_cubit.dart';
+import 'muscle_editor.dart';
 
 /// Esercizio scelto (o appena creato) con le indicazioni facoltative per la scheda.
 class PickedExercise {
@@ -18,14 +19,41 @@ class PickedExercise {
 /// Un tocco su un risultato lo sceglie subito.
 class ExercisePickerSheet extends StatefulWidget {
   final String title;
-  const ExercisePickerSheet({super.key, required this.title});
 
-  static Future<PickedExercise?> show(BuildContext context, {String title = 'Nuovo esercizio'}) =>
+  /// Mostra "Crea …" (non serve, ad esempio, per scegliere con cosa unire).
+  final bool allowCreate;
+
+  /// Esercizio da non proporre (ad esempio se stesso nell'unione).
+  final String? excludeId;
+
+  /// Apre direttamente il passo "Crea" con questo nome.
+  final String? startCreating;
+
+  const ExercisePickerSheet({
+    super.key,
+    required this.title,
+    this.allowCreate = true,
+    this.excludeId,
+    this.startCreating,
+  });
+
+  static Future<PickedExercise?> show(
+    BuildContext context, {
+    String title = 'Nuovo esercizio',
+    bool allowCreate = true,
+    String? excludeId,
+    String? startCreating,
+  }) =>
       showModalBottomSheet<PickedExercise>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        builder: (_) => ExercisePickerSheet(title: title),
+        builder: (_) => ExercisePickerSheet(
+          title: title,
+          allowCreate: allowCreate,
+          excludeId: excludeId,
+          startCreating: startCreating,
+        ),
       );
 
   @override
@@ -36,7 +64,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
   final _query = TextEditingController();
 
   /// Nome dell'esercizio da creare; null mentre si cerca.
-  String? _creating;
+  late String? _creating = widget.startCreating;
 
   @override
   void dispose() {
@@ -62,7 +90,10 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
   }
 
   Widget _buildSearch(BuildContext context) {
-    final defs = context.select<LibraryCubit, List<ExerciseDefinition>>((c) => c.state.definitions);
+    final defs = context
+        .select<LibraryCubit, List<ExerciseDefinition>>((c) => c.state.definitions)
+        .where((d) => d.id != widget.excludeId)
+        .toList();
     final logs = context.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
     final text = _query.text.trim();
     final results = searchDefinitions(defs, text).take(40).toList();
@@ -90,7 +121,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
             onSubmitted: (_) {
               if (results.isNotEmpty && exact) {
                 Navigator.pop(context, PickedExercise(results.first));
-              } else if (text.isNotEmpty) {
+              } else if (text.isNotEmpty && widget.allowCreate) {
                 setState(() => _creating = text);
               }
             },
@@ -108,7 +139,9 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      'Scrivi per cercare tra ${defs.length} esercizi, oppure per crearne uno nuovo.',
+                      widget.allowCreate
+                          ? 'Scrivi per cercare tra ${defs.length} esercizi, oppure per crearne uno nuovo.'
+                          : 'Scrivi per cercare tra ${defs.length} esercizi.',
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ),
@@ -123,7 +156,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                   _SectionLabel('Risultati per "$text"'),
                   for (final d in results) _ResultTile(definition: d),
                 ],
-                if (!exact)
+                if (!exact && widget.allowCreate)
                   ListTile(
                     key: const Key('exercise-create'),
                     minTileHeight: 56,
@@ -210,9 +243,7 @@ class _CreateStep extends StatefulWidget {
 class _CreateStepState extends State<_CreateStep> {
   late final _name = TextEditingController(text: widget.initialName);
   final _notes = TextEditingController();
-  MuscleGroup? _primary;
-  final _secondary = <MuscleGroup>{};
-  Equipment? _equipment;
+  var _muscles = const MuscleSelection();
   bool _showNotes = false;
   bool _busy = false;
 
@@ -230,9 +261,9 @@ class _CreateStepState extends State<_CreateStep> {
     try {
       final def = await context.read<LibraryCubit>().create(
             name: name,
-            primaryMuscle: _primary,
-            secondaryMuscles: [for (final m in MuscleGroup.values) if (_secondary.contains(m) && m != _primary) m],
-            equipment: _equipment,
+            primaryMuscle: _muscles.primary,
+            secondaryMuscles: _muscles.secondaryList,
+            equipment: _muscles.equipment,
           );
       if (mounted) Navigator.pop(context, PickedExercise(def, _notes.text.trim()));
     } catch (e) {
@@ -246,9 +277,6 @@ class _CreateStepState extends State<_CreateStep> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final label = theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600);
-    final hint = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -265,50 +293,7 @@ class _CreateStepState extends State<_CreateStep> {
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 20),
-              Text('Muscolo principale', style: label),
-              Text('Facoltativo: serve per contare le serie per muscolo.', style: hint),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 4, children: [
-                for (final m in MuscleGroup.values)
-                  ChoiceChip(
-                    showCheckmark: false,
-                    label: Text(m.label),
-                    selected: _primary == m,
-                    onSelected: (on) => setState(() {
-                      _primary = on ? m : null;
-                      _secondary.remove(m);
-                    }),
-                  ),
-              ]),
-              const SizedBox(height: 20),
-              Text('Altri muscoli coinvolti', style: label),
-              Text('Facoltativo.', style: hint),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 4, children: [
-                // Il muscolo principale resta al suo posto, disattivato: i chip non si spostano.
-                for (final m in MuscleGroup.values)
-                  FilterChip(
-                    showCheckmark: false,
-                    label: Text(m.label),
-                    selected: _secondary.contains(m) && m != _primary,
-                    onSelected: m == _primary
-                        ? null
-                        : (on) => setState(() => on ? _secondary.add(m) : _secondary.remove(m)),
-                  ),
-              ]),
-              const SizedBox(height: 20),
-              Text('Attrezzo', style: label),
-              Text('Facoltativo.', style: hint),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 4, children: [
-                for (final e in Equipment.values)
-                  ChoiceChip(
-                    showCheckmark: false,
-                    label: Text(e.label),
-                    selected: _equipment == e,
-                    onSelected: (on) => setState(() => _equipment = on ? e : null),
-                  ),
-              ]),
+              MuscleEditor(value: _muscles, onChanged: (v) => setState(() => _muscles = v)),
               const SizedBox(height: 12),
               if (_showNotes)
                 TextField(

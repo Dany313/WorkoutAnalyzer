@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_analyzer/core/error/failures.dart';
 import 'package:workout_analyzer/core/theme/app_theme.dart';
+import 'package:workout_analyzer/core/routes/app_router.dart';
 import 'package:workout_analyzer/features/library/data/library_repository.dart';
 import 'package:workout_analyzer/features/library/domain/exercise_definition.dart';
 import 'package:workout_analyzer/features/library/presentation/library_cubit.dart';
@@ -53,6 +54,12 @@ class FakeLibraryRepository implements LibraryRepository {
 
   @override
   Future<List<ExerciseDefinition>> getAll() async => store.values.toList();
+
+  Set<String> dismissed = {};
+  @override
+  Future<Set<String>> dismissedPairs() async => dismissed;
+  @override
+  Future<void> saveDismissedPairs(Set<String> pairs) async => dismissed = pairs;
 
   @override
   Future<void> apply({
@@ -114,6 +121,36 @@ void usePhoneScreen(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
+}
+
+/// Come [pumpApp], ma con il router vero dell'app (per le pagine che navigano).
+Future<(WorkoutCubit, WorkoutLogCubit, LibraryCubit)> pumpRouter(
+  WidgetTester tester,
+  String location, {
+  required FakePlanRepository plans,
+  required FakeLogRepository logs,
+  List<ExerciseDefinition> catalog = testCatalog,
+  bool startLibrary = true,
+}) async {
+  final planCubit = WorkoutCubit(repository: plans);
+  final logCubit = WorkoutLogCubit(repository: logs);
+  final timerCubit = RestTimerCubit(platform: FakeTimerPlatform(), isForeground: () => true);
+  addTearDown(timerCubit.close);
+  final libraryCubit = LibraryCubit(library: FakeLibraryRepository(plans, logs), plans: plans, logs: logs);
+  if (startLibrary) await libraryCubit.start(() async => catalog);
+  await planCubit.loadPlans();
+  await logCubit.load();
+  await tester.pumpWidget(MultiBlocProvider(
+    providers: [
+      BlocProvider.value(value: planCubit),
+      BlocProvider.value(value: logCubit),
+      BlocProvider.value(value: timerCubit),
+      BlocProvider.value(value: libraryCubit),
+    ],
+    child: MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: buildRouter(initialLocation: location)),
+  ));
+  await tester.pumpAndSettle();
+  return (planCubit, logCubit, libraryCubit);
 }
 
 Future<(WorkoutCubit, WorkoutLogCubit)> pumpApp(

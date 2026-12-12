@@ -189,14 +189,26 @@ LinkResult planLinks({
   final byId = {for (final d in definitions) d.id: d};
   final byKey = <String, ExerciseDefinition>{};
   final byAlias = <String, ExerciseDefinition>{};
-  for (final d in definitions) {
+  // Prima gli esercizi visibili: a parità di nome vincono su quelli archiviati.
+  for (final d in [...visibleDefinitions(definitions), ...definitions.where((d) => d.archived)]) {
     byKey.putIfAbsent(linkKey(d.name), () => d);
   }
-  for (final d in definitions) {
+  for (final d in visibleDefinitions(definitions)) {
     for (final a in d.aliases) {
       final k = linkKey(a);
       if (!byKey.containsKey(k)) byAlias.putIfAbsent(k, () => d);
     }
+  }
+
+  /// Segue le unioni fino all'esercizio attuale.
+  String resolve(String id) {
+    var current = id;
+    for (var i = 0; i < 10; i++) {
+      final next = byId[current]?.mergedInto;
+      if (next == null || !byId.containsKey(next)) break;
+      current = next;
+    }
+    return current;
   }
 
   // Definizioni già in uso: non possono essere adottate da un altro nome.
@@ -211,6 +223,20 @@ LinkResult planLinks({
   ExerciseDefinition definitionFor(String name) {
     final key = linkKey(name);
     final existing = byKey[key];
+    // Un esercizio unito porta a quello che lo ha sostituito.
+    if (existing != null && existing.mergedInto != null) {
+      final target = byId[resolve(existing.id)];
+      if (target != null && !target.archived) return target;
+    }
+    // Un esercizio eliminato torna in libreria se viene usato di nuovo.
+    if (existing != null && existing.archived) {
+      final restored = existing.copyWith(archived: false);
+      byKey[key] = restored;
+      byId[restored.id] = restored;
+      claimed.add(restored.id);
+      changed[restored.id] = restored;
+      return restored;
+    }
     if (existing != null) {
       claimed.add(existing.id);
       return existing;
@@ -235,8 +261,14 @@ LinkResult planLinks({
     return d;
   }
 
-  Exercise link(Exercise e) =>
-      e.definitionId != null && byId.containsKey(e.definitionId) ? e : e.copyWith(definitionId: definitionFor(e.name).id);
+  Exercise link(Exercise e) {
+    final id = e.definitionId;
+    if (id != null && byId.containsKey(id)) {
+      final target = resolve(id);
+      return target == id ? e : e.copyWith(definitionId: target, name: byId[target]!.name);
+    }
+    return e.copyWith(definitionId: definitionFor(e.name).id);
+  }
 
   final changedPlans = <WorkoutPlan>[];
   final exerciseDefs = <String, (String, String)>{}; // id esercizio → (chiave nome, definizione)
@@ -269,7 +301,11 @@ LinkResult planLinks({
 
   final logLinks = <String, String>{};
   for (final l in logs) {
-    if (l.definitionId != null && byId.containsKey(l.definitionId)) continue;
+    if (l.definitionId != null && byId.containsKey(l.definitionId)) {
+      final target = resolve(l.definitionId!);
+      if (target != l.definitionId) logLinks[l.id] = target;
+      continue;
+    }
     final fromPlan = exerciseDefs[l.exerciseId];
     logLinks[l.id] = fromPlan != null && fromPlan.$1 == l.exerciseKey ? fromPlan.$2 : definitionFor(l.exerciseName).id;
   }
@@ -322,4 +358,69 @@ WorkoutPlan? relinkPlan(WorkoutPlan plan, String fromId, ExerciseDefinition to) 
       ]),
   ];
   return changed ? plan.copyWith(sessions: sessions) : null;
+}
+
+/// Esercizi visibili nella libreria (non eliminati né uniti).
+List<ExerciseDefinition> visibleDefinitions(Iterable<ExerciseDefinition> defs) =>
+    [for (final d in defs) if (!d.archived) d];
+
+/// Id degli esercizi usati in una scheda o con almeno una seduta registrata.
+Set<String> definitionsInUse(Iterable<WorkoutPlan> plans, Iterable<WorkoutLog> logs) => {
+      for (final e in allExercises(plans))
+        if (e.definitionId != null) e.definitionId!,
+      for (final l in logs)
+        if (l.definitionId != null) l.definitionId!,
+    };
+
+bool isInAnyPlan(Iterable<WorkoutPlan> plans, String definitionId) =>
+    allExercises(plans).any((e) => e.definitionId == definitionId);
+
+/// Unisce [from] in [into]: un unico storico, le schede usano [into].
+/// [from] resta archiviato e il suo nome diventa un alias di [into].
+({
+  ExerciseDefinition into,
+  ExerciseDefinition from,
+  List<WorkoutPlan> plans,
+  List<WorkoutLog> logs,
+}) mergeEverywhere(
+  ExerciseDefinition from,
+  ExerciseDefinition into,
+  List<WorkoutPlan> plans,
+  List<WorkoutLog> logs,
+) {
+  final known = {searchKey(into.name), ...into.aliases.map(searchKey)};
+  final extra = [
+    for (final a in [from.name, ...from.aliases])
+      if (known.add(searchKey(a))) a,
+  ];
+  final merged = into.copyWith(
+    aliases: [...into.aliases, ...extra],
+    primaryMuscle: into.primaryMuscle ?? from.primaryMuscle,
+    secondaryMuscles: into.secondaryMuscles.isEmpty ? from.secondaryMuscles : into.secondaryMuscles,
+    equipment: into.equipment ?? from.equipment,
+  );
+  return (
+    into: merged,
+    from: from.copyWith(archived: true, mergedInto: merged.id),
+    plans: [
+      for (final p in plans)
+        if (relinkPlan(p, from.id, merged) case final changed?) changed,
+    ],
+    logs: [
+      for (final l in logs)
+        if (l.definitionId == from.id) l.copyWith(definitionId: merged.id, exerciseName: merged.name),
+    ],
+  );
+}
+
+/// In quale esercizio unire una coppia di doppioni: resta quello con più
+/// sedute; a parità, quello del catalogo, poi quello con il muscolo indicato.
+(ExerciseDefinition from, ExerciseDefinition into) mergeDirection(
+  ExerciseDefinition a,
+  ExerciseDefinition b,
+  Map<String, DefinitionUsage> usage,
+) {
+  int score(ExerciseDefinition d) =>
+      (usage[d.id]?.sessions ?? 0) * 4 + (d.isCustom ? 0 : 2) + (d.primaryMuscle != null ? 1 : 0);
+  return score(b) > score(a) ? (a, b) : (b, a);
 }

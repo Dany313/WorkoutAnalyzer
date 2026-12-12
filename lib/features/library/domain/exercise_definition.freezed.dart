@@ -27,6 +27,13 @@ mixin _$ExerciseDefinition {
   /// Creato dall'utente (non dal catalogo).
   bool get isCustom;
 
+  /// Eliminato o unito a un altro: non compare più nella libreria,
+  /// ma resta per lo storico già registrato.
+  bool get archived;
+
+  /// Se è stato unito: l'esercizio che ne ha preso il posto.
+  String? get mergedInto;
+
   /// Create a copy of ExerciseDefinition
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -53,7 +60,11 @@ mixin _$ExerciseDefinition {
             (identical(other.equipment, equipment) ||
                 other.equipment == equipment) &&
             (identical(other.isCustom, isCustom) ||
-                other.isCustom == isCustom));
+                other.isCustom == isCustom) &&
+            (identical(other.archived, archived) ||
+                other.archived == archived) &&
+            (identical(other.mergedInto, mergedInto) ||
+                other.mergedInto == mergedInto));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -66,11 +77,13 @@ mixin _$ExerciseDefinition {
       primaryMuscle,
       const DeepCollectionEquality().hash(secondaryMuscles),
       equipment,
-      isCustom);
+      isCustom,
+      archived,
+      mergedInto);
 
   @override
   String toString() {
-    return 'ExerciseDefinition(id: $id, name: $name, aliases: $aliases, primaryMuscle: $primaryMuscle, secondaryMuscles: $secondaryMuscles, equipment: $equipment, isCustom: $isCustom)';
+    return 'ExerciseDefinition(id: $id, name: $name, aliases: $aliases, primaryMuscle: $primaryMuscle, secondaryMuscles: $secondaryMuscles, equipment: $equipment, isCustom: $isCustom, archived: $archived, mergedInto: $mergedInto)';
   }
 }
 
@@ -87,7 +100,9 @@ abstract mixin class $ExerciseDefinitionCopyWith<$Res> {
       @JsonKey(unknownEnumValue: MuscleGroup.altro) MuscleGroup? primaryMuscle,
       List<MuscleGroup> secondaryMuscles,
       @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
-      bool isCustom});
+      bool isCustom,
+      bool archived,
+      String? mergedInto});
 }
 
 /// @nodoc
@@ -110,6 +125,8 @@ class _$ExerciseDefinitionCopyWithImpl<$Res>
     Object? secondaryMuscles = null,
     Object? equipment = freezed,
     Object? isCustom = null,
+    Object? archived = null,
+    Object? mergedInto = freezed,
   }) {
     return _then(ExerciseDefinition(
       id: null == id
@@ -140,6 +157,14 @@ class _$ExerciseDefinitionCopyWithImpl<$Res>
           ? _self.isCustom
           : isCustom // ignore: cast_nullable_to_non_nullable
               as bool,
+      archived: null == archived
+          ? _self.archived
+          : archived // ignore: cast_nullable_to_non_nullable
+              as bool,
+      mergedInto: freezed == mergedInto
+          ? _self.mergedInto
+          : mergedInto // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -245,7 +270,9 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             MuscleGroup? primaryMuscle,
             List<MuscleGroup> secondaryMuscles,
             @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
-            bool isCustom)?
+            bool isCustom,
+            bool archived,
+            String? mergedInto)?
         $default, {
     required TResult orElse(),
   }) {
@@ -259,7 +286,9 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             _that.primaryMuscle,
             _that.secondaryMuscles,
             _that.equipment,
-            _that.isCustom);
+            _that.isCustom,
+            _that.archived,
+            _that.mergedInto);
       case _:
         return orElse();
     }
@@ -288,7 +317,9 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             MuscleGroup? primaryMuscle,
             List<MuscleGroup> secondaryMuscles,
             @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
-            bool isCustom)
+            bool isCustom,
+            bool archived,
+            String? mergedInto)
         $default,
   ) {
     final _that = this;
@@ -301,7 +332,9 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             _that.primaryMuscle,
             _that.secondaryMuscles,
             _that.equipment,
-            _that.isCustom);
+            _that.isCustom,
+            _that.archived,
+            _that.mergedInto);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -329,7 +362,9 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             MuscleGroup? primaryMuscle,
             List<MuscleGroup> secondaryMuscles,
             @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
-            bool isCustom)?
+            bool isCustom,
+            bool archived,
+            String? mergedInto)?
         $default,
   ) {
     final _that = this;
@@ -342,7 +377,9 @@ extension ExerciseDefinitionPatterns on ExerciseDefinition {
             _that.primaryMuscle,
             _that.secondaryMuscles,
             _that.equipment,
-            _that.isCustom);
+            _that.isCustom,
+            _that.archived,
+            _that.mergedInto);
       case _:
         return null;
     }
@@ -359,7 +396,9 @@ class _ExerciseDefinition extends ExerciseDefinition {
       @JsonKey(unknownEnumValue: MuscleGroup.altro) this.primaryMuscle,
       List<MuscleGroup> secondaryMuscles = const [],
       @JsonKey(unknownEnumValue: Equipment.altro) this.equipment,
-      this.isCustom = false})
+      this.isCustom = false,
+      this.archived = false,
+      this.mergedInto})
       : _aliases = aliases,
         _secondaryMuscles = secondaryMuscles,
         super._();
@@ -401,6 +440,16 @@ class _ExerciseDefinition extends ExerciseDefinition {
   @JsonKey()
   final bool isCustom;
 
+  /// Eliminato o unito a un altro: non compare più nella libreria,
+  /// ma resta per lo storico già registrato.
+  @override
+  @JsonKey()
+  final bool archived;
+
+  /// Se è stato unito: l'esercizio che ne ha preso il posto.
+  @override
+  final String? mergedInto;
+
   /// Create a copy of ExerciseDefinition
   /// with the given fields replaced by the non-null parameter values.
   @override
@@ -431,7 +480,11 @@ class _ExerciseDefinition extends ExerciseDefinition {
             (identical(other.equipment, equipment) ||
                 other.equipment == equipment) &&
             (identical(other.isCustom, isCustom) ||
-                other.isCustom == isCustom));
+                other.isCustom == isCustom) &&
+            (identical(other.archived, archived) ||
+                other.archived == archived) &&
+            (identical(other.mergedInto, mergedInto) ||
+                other.mergedInto == mergedInto));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -444,11 +497,13 @@ class _ExerciseDefinition extends ExerciseDefinition {
       primaryMuscle,
       const DeepCollectionEquality().hash(_secondaryMuscles),
       equipment,
-      isCustom);
+      isCustom,
+      archived,
+      mergedInto);
 
   @override
   String toString() {
-    return 'ExerciseDefinition(id: $id, name: $name, aliases: $aliases, primaryMuscle: $primaryMuscle, secondaryMuscles: $secondaryMuscles, equipment: $equipment, isCustom: $isCustom)';
+    return 'ExerciseDefinition(id: $id, name: $name, aliases: $aliases, primaryMuscle: $primaryMuscle, secondaryMuscles: $secondaryMuscles, equipment: $equipment, isCustom: $isCustom, archived: $archived, mergedInto: $mergedInto)';
   }
 }
 
@@ -467,7 +522,9 @@ abstract mixin class _$ExerciseDefinitionCopyWith<$Res>
       @JsonKey(unknownEnumValue: MuscleGroup.altro) MuscleGroup? primaryMuscle,
       List<MuscleGroup> secondaryMuscles,
       @JsonKey(unknownEnumValue: Equipment.altro) Equipment? equipment,
-      bool isCustom});
+      bool isCustom,
+      bool archived,
+      String? mergedInto});
 }
 
 /// @nodoc
@@ -490,6 +547,8 @@ class __$ExerciseDefinitionCopyWithImpl<$Res>
     Object? secondaryMuscles = null,
     Object? equipment = freezed,
     Object? isCustom = null,
+    Object? archived = null,
+    Object? mergedInto = freezed,
   }) {
     return _then(_ExerciseDefinition(
       id: null == id
@@ -520,6 +579,14 @@ class __$ExerciseDefinitionCopyWithImpl<$Res>
           ? _self.isCustom
           : isCustom // ignore: cast_nullable_to_non_nullable
               as bool,
+      archived: null == archived
+          ? _self.archived
+          : archived // ignore: cast_nullable_to_non_nullable
+              as bool,
+      mergedInto: freezed == mergedInto
+          ? _self.mergedInto
+          : mergedInto // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }

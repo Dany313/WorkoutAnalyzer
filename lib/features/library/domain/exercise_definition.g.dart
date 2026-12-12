@@ -24,6 +24,8 @@ _ExerciseDefinition _$ExerciseDefinitionFromJson(Map<String, dynamic> json) =>
       equipment: $enumDecodeNullable(_$EquipmentEnumMap, json['equipment'],
           unknownValue: Equipment.altro),
       isCustom: json['isCustom'] as bool? ?? false,
+      archived: json['archived'] as bool? ?? false,
+      mergedInto: json['mergedInto'] as String?,
     );
 
 Map<String, dynamic> _$ExerciseDefinitionToJson(_ExerciseDefinition instance) =>
@@ -37,6 +39,8 @@ Map<String, dynamic> _$ExerciseDefinitionToJson(_ExerciseDefinition instance) =>
           .toList(),
       'equipment': _$EquipmentEnumMap[instance.equipment],
       'isCustom': instance.isCustom,
+      'archived': instance.archived,
+      'mergedInto': instance.mergedInto,
     };
 
 const _$MuscleGroupEnumMap = {

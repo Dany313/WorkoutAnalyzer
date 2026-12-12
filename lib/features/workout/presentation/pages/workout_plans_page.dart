@@ -42,6 +42,14 @@ class WorkoutPlansPage extends StatelessWidget {
             onSelected: (route) => context.push(route),
             itemBuilder: (_) => const [
               PopupMenuItem(
+                value: '/exercises',
+                child: ListTile(
+                  leading: Icon(Icons.fitness_center),
+                  title: Text('Esercizi'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
                 value: '/backup',
                 child: ListTile(
                   leading: Icon(Icons.settings_backup_restore),

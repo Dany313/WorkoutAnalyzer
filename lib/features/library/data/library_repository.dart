@@ -12,6 +12,10 @@ import '../domain/exercise_definition.dart';
 abstract class LibraryRepository {
   Future<List<ExerciseDefinition>> getAll();
 
+  /// Coppie segnate come "No, sono diversi" (vedi [pairKey]).
+  Future<Set<String>> dismissedPairs();
+  Future<void> saveDismissedPairs(Set<String> pairs);
+
   /// Salva definizioni, schede e registrazioni in un'unica transazione:
   /// collegamenti e rinomine non restano mai a metà.
   Future<void> apply({
@@ -36,6 +40,23 @@ class SqliteLibraryRepository implements LibraryRepository {
   Future<List<ExerciseDefinition>> getAll() async {
     final db = await dbHelper.database;
     return (await db.query(table)).map(fromRow).toList();
+  }
+
+  static const _dismissedKey = 'library_dismissed_duplicates';
+
+  @override
+  Future<Set<String>> dismissedPairs() async {
+    final db = await dbHelper.database;
+    final rows = await db.query('app_settings', where: 'key = ?', whereArgs: [_dismissedKey]);
+    if (rows.isEmpty) return {};
+    return {for (final p in jsonDecode(rows.first['value'] as String) as List) p as String};
+  }
+
+  @override
+  Future<void> saveDismissedPairs(Set<String> pairs) async {
+    final db = await dbHelper.database;
+    await db.insert('app_settings', {'key': _dismissedKey, 'value': jsonEncode(pairs.toList())},
+        conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   @override

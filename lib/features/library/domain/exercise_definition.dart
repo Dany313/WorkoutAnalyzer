@@ -50,6 +50,13 @@ abstract class ExerciseDefinition with _$ExerciseDefinition {
 
     /// Creato dall'utente (non dal catalogo).
     @Default(false) bool isCustom,
+
+    /// Eliminato o unito a un altro: non compare più nella libreria,
+    /// ma resta per lo storico già registrato.
+    @Default(false) bool archived,
+
+    /// Se è stato unito: l'esercizio che ne ha preso il posto.
+    String? mergedInto,
   }) = _ExerciseDefinition;
 
   factory ExerciseDefinition.fromJson(Map<String, dynamic> json) => _$ExerciseDefinitionFromJson(json);

@@ -187,7 +187,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         builder: (_, controller) => BlocBuilder<WorkoutLogCubit, WorkoutLogState>(
           builder: (context, state) {
             // Storico completo (non solo del periodo), unito per nome.
-            final logs = state.logs.where((l) => l.exerciseKey == summary.key).toList()
+            final logs = state.logs.where((l) => l.historyKey == summary.key).toList()
               ..sort((a, b) => a.date.compareTo(b.date));
             return ListView(
               controller: controller,

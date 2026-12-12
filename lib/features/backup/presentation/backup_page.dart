@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../library/presentation/library_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -121,7 +122,15 @@ class _BackupPageState extends State<BackupPage> {
 
   Future<void> _afterRestore(RestoreResult result, {required bool replace}) async {
     if (!mounted) return;
-    await Future.wait([context.read<WorkoutCubit>().loadPlans(), context.read<WorkoutLogCubit>().load()]);
+    final workouts = context.read<WorkoutCubit>();
+    final history = context.read<WorkoutLogCubit>();
+    try {
+      // Collega alla libreria ciò che arriva da backup senza collegamenti.
+      await context.read<LibraryCubit>().linkAll();
+    } catch (e) {
+      debugPrint('Collegamento libreria dopo il ripristino: $e');
+    }
+    await Future.wait([workouts.loadPlans(), history.load()]);
     if (!mounted) return;
     final plans = result.plans == 1 ? '1 scheda' : '${result.plans} schede';
     final logs = result.logs == 1 ? '1 allenamento' : '${result.logs} allenamenti';

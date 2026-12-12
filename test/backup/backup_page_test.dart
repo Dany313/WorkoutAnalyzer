@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workout_analyzer/features/library/presentation/library_cubit.dart';
 import 'package:go_router/go_router.dart';
 import 'package:workout_analyzer/core/database/database_helper.dart';
 import 'package:workout_analyzer/core/theme/app_theme.dart';
@@ -123,6 +124,8 @@ void main() {
         BlocProvider.value(value: planCubit),
         BlocProvider.value(value: logCubit),
         BlocProvider.value(value: backup),
+        BlocProvider.value(
+            value: LibraryCubit(library: FakeLibraryRepository(planRepo, logRepo), plans: planRepo, logs: logRepo)),
       ],
       child: MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
     ));

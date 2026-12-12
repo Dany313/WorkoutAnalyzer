@@ -20,6 +20,10 @@ mixin _$Exercise {
   String get description;
   List<ExerciseSet> get sets;
 
+  /// Esercizio della libreria (identità stabile, FR-04). Il nome qui sopra
+  /// è una copia per la visualizzazione e resta allineato alla libreria.
+  String? get definitionId;
+
   /// Di quanto aumentare il peso quando si completano tutte le serie.
   double get weightIncrement;
 
@@ -46,6 +50,8 @@ mixin _$Exercise {
             (identical(other.description, description) ||
                 other.description == description) &&
             const DeepCollectionEquality().equals(other.sets, sets) &&
+            (identical(other.definitionId, definitionId) ||
+                other.definitionId == definitionId) &&
             (identical(other.weightIncrement, weightIncrement) ||
                 other.weightIncrement == weightIncrement) &&
             (identical(other.progressionEnabled, progressionEnabled) ||
@@ -60,12 +66,13 @@ mixin _$Exercise {
       name,
       description,
       const DeepCollectionEquality().hash(sets),
+      definitionId,
       weightIncrement,
       progressionEnabled);
 
   @override
   String toString() {
-    return 'Exercise(id: $id, name: $name, description: $description, sets: $sets, weightIncrement: $weightIncrement, progressionEnabled: $progressionEnabled)';
+    return 'Exercise(id: $id, name: $name, description: $description, sets: $sets, definitionId: $definitionId, weightIncrement: $weightIncrement, progressionEnabled: $progressionEnabled)';
   }
 }
 
@@ -79,6 +86,7 @@ abstract mixin class $ExerciseCopyWith<$Res> {
       String name,
       String description,
       List<ExerciseSet> sets,
+      String? definitionId,
       double weightIncrement,
       bool progressionEnabled});
 }
@@ -99,6 +107,7 @@ class _$ExerciseCopyWithImpl<$Res> implements $ExerciseCopyWith<$Res> {
     Object? name = null,
     Object? description = null,
     Object? sets = null,
+    Object? definitionId = freezed,
     Object? weightIncrement = null,
     Object? progressionEnabled = null,
   }) {
@@ -119,6 +128,10 @@ class _$ExerciseCopyWithImpl<$Res> implements $ExerciseCopyWith<$Res> {
           ? _self.sets
           : sets // ignore: cast_nullable_to_non_nullable
               as List<ExerciseSet>,
+      definitionId: freezed == definitionId
+          ? _self.definitionId
+          : definitionId // ignore: cast_nullable_to_non_nullable
+              as String?,
       weightIncrement: null == weightIncrement
           ? _self.weightIncrement
           : weightIncrement // ignore: cast_nullable_to_non_nullable
@@ -229,6 +242,7 @@ extension ExercisePatterns on Exercise {
             String name,
             String description,
             List<ExerciseSet> sets,
+            String? definitionId,
             double weightIncrement,
             bool progressionEnabled)?
         $default, {
@@ -237,8 +251,14 @@ extension ExercisePatterns on Exercise {
     final _that = this;
     switch (_that) {
       case _Exercise() when $default != null:
-        return $default(_that.id, _that.name, _that.description, _that.sets,
-            _that.weightIncrement, _that.progressionEnabled);
+        return $default(
+            _that.id,
+            _that.name,
+            _that.description,
+            _that.sets,
+            _that.definitionId,
+            _that.weightIncrement,
+            _that.progressionEnabled);
       case _:
         return orElse();
     }
@@ -264,6 +284,7 @@ extension ExercisePatterns on Exercise {
             String name,
             String description,
             List<ExerciseSet> sets,
+            String? definitionId,
             double weightIncrement,
             bool progressionEnabled)
         $default,
@@ -271,8 +292,14 @@ extension ExercisePatterns on Exercise {
     final _that = this;
     switch (_that) {
       case _Exercise():
-        return $default(_that.id, _that.name, _that.description, _that.sets,
-            _that.weightIncrement, _that.progressionEnabled);
+        return $default(
+            _that.id,
+            _that.name,
+            _that.description,
+            _that.sets,
+            _that.definitionId,
+            _that.weightIncrement,
+            _that.progressionEnabled);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -297,6 +324,7 @@ extension ExercisePatterns on Exercise {
             String name,
             String description,
             List<ExerciseSet> sets,
+            String? definitionId,
             double weightIncrement,
             bool progressionEnabled)?
         $default,
@@ -304,8 +332,14 @@ extension ExercisePatterns on Exercise {
     final _that = this;
     switch (_that) {
       case _Exercise() when $default != null:
-        return $default(_that.id, _that.name, _that.description, _that.sets,
-            _that.weightIncrement, _that.progressionEnabled);
+        return $default(
+            _that.id,
+            _that.name,
+            _that.description,
+            _that.sets,
+            _that.definitionId,
+            _that.weightIncrement,
+            _that.progressionEnabled);
       case _:
         return null;
     }
@@ -320,6 +354,7 @@ class _Exercise implements Exercise {
       required this.name,
       required this.description,
       required List<ExerciseSet> sets,
+      this.definitionId,
       this.weightIncrement = 2.5,
       this.progressionEnabled = true})
       : _sets = sets;
@@ -339,6 +374,11 @@ class _Exercise implements Exercise {
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(_sets);
   }
+
+  /// Esercizio della libreria (identità stabile, FR-04). Il nome qui sopra
+  /// è una copia per la visualizzazione e resta allineato alla libreria.
+  @override
+  final String? definitionId;
 
   /// Di quanto aumentare il peso quando si completano tutte le serie.
   @override
@@ -375,6 +415,8 @@ class _Exercise implements Exercise {
             (identical(other.description, description) ||
                 other.description == description) &&
             const DeepCollectionEquality().equals(other._sets, _sets) &&
+            (identical(other.definitionId, definitionId) ||
+                other.definitionId == definitionId) &&
             (identical(other.weightIncrement, weightIncrement) ||
                 other.weightIncrement == weightIncrement) &&
             (identical(other.progressionEnabled, progressionEnabled) ||
@@ -389,12 +431,13 @@ class _Exercise implements Exercise {
       name,
       description,
       const DeepCollectionEquality().hash(_sets),
+      definitionId,
       weightIncrement,
       progressionEnabled);
 
   @override
   String toString() {
-    return 'Exercise(id: $id, name: $name, description: $description, sets: $sets, weightIncrement: $weightIncrement, progressionEnabled: $progressionEnabled)';
+    return 'Exercise(id: $id, name: $name, description: $description, sets: $sets, definitionId: $definitionId, weightIncrement: $weightIncrement, progressionEnabled: $progressionEnabled)';
   }
 }
 
@@ -410,6 +453,7 @@ abstract mixin class _$ExerciseCopyWith<$Res>
       String name,
       String description,
       List<ExerciseSet> sets,
+      String? definitionId,
       double weightIncrement,
       bool progressionEnabled});
 }
@@ -430,6 +474,7 @@ class __$ExerciseCopyWithImpl<$Res> implements _$ExerciseCopyWith<$Res> {
     Object? name = null,
     Object? description = null,
     Object? sets = null,
+    Object? definitionId = freezed,
     Object? weightIncrement = null,
     Object? progressionEnabled = null,
   }) {
@@ -450,6 +495,10 @@ class __$ExerciseCopyWithImpl<$Res> implements _$ExerciseCopyWith<$Res> {
           ? _self._sets
           : sets // ignore: cast_nullable_to_non_nullable
               as List<ExerciseSet>,
+      definitionId: freezed == definitionId
+          ? _self.definitionId
+          : definitionId // ignore: cast_nullable_to_non_nullable
+              as String?,
       weightIncrement: null == weightIncrement
           ? _self.weightIncrement
           : weightIncrement // ignore: cast_nullable_to_non_nullable

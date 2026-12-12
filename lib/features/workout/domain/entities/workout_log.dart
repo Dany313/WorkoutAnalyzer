@@ -34,6 +34,9 @@ abstract class WorkoutLog with _$WorkoutLog {
     required List<LoggedSet> sets,
     String? note,
     required DateTime createdAt,
+
+    /// Esercizio della libreria (FR-04); null per i dati non ancora collegati.
+    String? definitionId,
   }) = _WorkoutLog;
 
   factory WorkoutLog.fromJson(Map<String, dynamic> json) =>
@@ -42,6 +45,10 @@ abstract class WorkoutLog with _$WorkoutLog {
   /// Chiave usata per unire lo storico di esercizi con lo stesso nome
   /// in schede diverse.
   String get exerciseKey => exerciseKeyFor(exerciseName);
+
+  /// Chiave dello storico: l'esercizio della libreria se collegato,
+  /// altrimenti il nome (dati vecchi o importati).
+  String get historyKey => definitionId ?? exerciseKey;
 
   static String exerciseKeyFor(String name) =>
       name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');

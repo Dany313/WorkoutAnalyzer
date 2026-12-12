@@ -1,0 +1,1021 @@
+[
+ {
+  "id": "seed.bench_press_barbell",
+  "name": "Panca piana con bilanciere",
+  "aliases": [
+   "panca piana",
+   "distensioni su panca",
+   "bench press"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "spalle",
+   "tricipiti"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.bench_press_dumbbell",
+  "name": "Panca piana con manubri",
+  "aliases": [
+   "distensioni con manubri",
+   "dumbbell bench press"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "spalle",
+   "tricipiti"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.incline_bench_barbell",
+  "name": "Panca inclinata con bilanciere",
+  "aliases": [
+   "panca inclinata",
+   "incline bench press"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "spalle",
+   "tricipiti"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.incline_bench_dumbbell",
+  "name": "Panca inclinata con manubri",
+  "aliases": [
+   "incline dumbbell press"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "spalle",
+   "tricipiti"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.decline_bench",
+  "name": "Panca declinata",
+  "aliases": [
+   "decline bench press"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "tricipiti"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.chest_press_machine",
+  "name": "Chest press",
+  "aliases": [
+   "distensioni alla macchina",
+   "chest press machine"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "spalle",
+   "tricipiti"
+  ],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.dumbbell_fly",
+  "name": "Croci con manubri",
+  "aliases": [
+   "croci su panca",
+   "dumbbell fly",
+   "aperture"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "spalle"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.cable_fly",
+  "name": "Croci ai cavi",
+  "aliases": [
+   "croci al cavo",
+   "cable crossover",
+   "cable fly"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "spalle"
+  ],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.pec_deck",
+  "name": "Pectoral machine",
+  "aliases": [
+   "pec deck",
+   "butterfly"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.push_up",
+  "name": "Piegamenti sulle braccia",
+  "aliases": [
+   "flessioni",
+   "push up",
+   "piegamenti"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "spalle",
+   "tricipiti",
+   "addome"
+  ],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.dips_chest",
+  "name": "Dip alle parallele",
+  "aliases": [
+   "dips",
+   "parallele"
+  ],
+  "primaryMuscle": "petto",
+  "secondaryMuscles": [
+   "tricipiti",
+   "spalle"
+  ],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.pull_up",
+  "name": "Trazioni alla sbarra",
+  "aliases": [
+   "trazioni",
+   "pull up",
+   "chin up",
+   "trazioni presa prona"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "bicipiti",
+   "avambracci"
+  ],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.lat_pulldown",
+  "name": "Lat machine",
+  "aliases": [
+   "lat pulldown",
+   "tirate al petto",
+   "lat machine avanti"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "bicipiti"
+  ],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.lat_pulldown_close",
+  "name": "Lat machine presa stretta",
+  "aliases": [
+   "pulldown presa stretta",
+   "close grip pulldown"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "bicipiti"
+  ],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.barbell_row",
+  "name": "Rematore con bilanciere",
+  "aliases": [
+   "rematore",
+   "barbell row",
+   "bent over row"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "bicipiti",
+   "femorali"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.dumbbell_row",
+  "name": "Rematore con manubrio",
+  "aliases": [
+   "rematore manubrio",
+   "one arm row",
+   "dumbbell row"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "bicipiti"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.seated_cable_row",
+  "name": "Pulley basso",
+  "aliases": [
+   "pulley",
+   "seated row",
+   "rematore al cavo"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "bicipiti"
+  ],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.t_bar_row",
+  "name": "Rematore T-bar",
+  "aliases": [
+   "t bar row"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "bicipiti"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.machine_row",
+  "name": "Rematore alla macchina",
+  "aliases": [
+   "low row",
+   "machine row"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "bicipiti"
+  ],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.pullover_cable",
+  "name": "Pullover al cavo",
+  "aliases": [
+   "straight arm pulldown",
+   "pullover"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "tricipiti"
+  ],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.deadlift",
+  "name": "Stacco da terra",
+  "aliases": [
+   "stacco",
+   "deadlift",
+   "stacco regolare"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "glutei",
+   "femorali",
+   "quadricipiti",
+   "avambracci"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.hyperextension",
+  "name": "Hyperextension",
+  "aliases": [
+   "iperestensioni",
+   "back extension"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "glutei",
+   "femorali"
+  ],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.overhead_press",
+  "name": "Lento avanti con bilanciere",
+  "aliases": [
+   "lento avanti",
+   "military press",
+   "overhead press",
+   "shoulder press"
+  ],
+  "primaryMuscle": "spalle",
+  "secondaryMuscles": [
+   "tricipiti"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.dumbbell_shoulder_press",
+  "name": "Lento con manubri",
+  "aliases": [
+   "shoulder press manubri",
+   "dumbbell shoulder press",
+   "arnold press"
+  ],
+  "primaryMuscle": "spalle",
+  "secondaryMuscles": [
+   "tricipiti"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.shoulder_press_machine",
+  "name": "Shoulder press alla macchina",
+  "aliases": [
+   "shoulder press machine"
+  ],
+  "primaryMuscle": "spalle",
+  "secondaryMuscles": [
+   "tricipiti"
+  ],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.lateral_raise",
+  "name": "Alzate laterali",
+  "aliases": [
+   "alzate laterali con manubri",
+   "lateral raise"
+  ],
+  "primaryMuscle": "spalle",
+  "secondaryMuscles": [],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.cable_lateral_raise",
+  "name": "Alzate laterali al cavo",
+  "aliases": [
+   "cable lateral raise"
+  ],
+  "primaryMuscle": "spalle",
+  "secondaryMuscles": [],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.front_raise",
+  "name": "Alzate frontali",
+  "aliases": [
+   "front raise"
+  ],
+  "primaryMuscle": "spalle",
+  "secondaryMuscles": [],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.rear_delt_fly",
+  "name": "Alzate posteriori",
+  "aliases": [
+   "croci inverse",
+   "rear delt fly",
+   "reverse fly"
+  ],
+  "primaryMuscle": "spalle",
+  "secondaryMuscles": [
+   "dorso"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.face_pull",
+  "name": "Face pull",
+  "aliases": [
+   "tirate al viso"
+  ],
+  "primaryMuscle": "spalle",
+  "secondaryMuscles": [
+   "dorso"
+  ],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.upright_row",
+  "name": "Tirate al mento",
+  "aliases": [
+   "upright row"
+  ],
+  "primaryMuscle": "spalle",
+  "secondaryMuscles": [
+   "bicipiti"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.shrug",
+  "name": "Scrollate",
+  "aliases": [
+   "shrug",
+   "scrollate con manubri"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "avambracci"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.barbell_curl",
+  "name": "Curl con bilanciere",
+  "aliases": [
+   "curl bilanciere",
+   "barbell curl"
+  ],
+  "primaryMuscle": "bicipiti",
+  "secondaryMuscles": [
+   "avambracci"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.dumbbell_curl",
+  "name": "Curl con manubri",
+  "aliases": [
+   "curl manubri",
+   "dumbbell curl"
+  ],
+  "primaryMuscle": "bicipiti",
+  "secondaryMuscles": [
+   "avambracci"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.hammer_curl",
+  "name": "Curl a martello",
+  "aliases": [
+   "hammer curl"
+  ],
+  "primaryMuscle": "bicipiti",
+  "secondaryMuscles": [
+   "avambracci"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.preacher_curl",
+  "name": "Curl alla panca Scott",
+  "aliases": [
+   "panca scott",
+   "preacher curl"
+  ],
+  "primaryMuscle": "bicipiti",
+  "secondaryMuscles": [],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.cable_curl",
+  "name": "Curl al cavo",
+  "aliases": [
+   "cable curl"
+  ],
+  "primaryMuscle": "bicipiti",
+  "secondaryMuscles": [
+   "avambracci"
+  ],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.concentration_curl",
+  "name": "Curl di concentrazione",
+  "aliases": [
+   "concentration curl"
+  ],
+  "primaryMuscle": "bicipiti",
+  "secondaryMuscles": [],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.triceps_pushdown",
+  "name": "Push down ai cavi",
+  "aliases": [
+   "push down",
+   "pushdown",
+   "tricep pushdown",
+   "spinte in basso"
+  ],
+  "primaryMuscle": "tricipiti",
+  "secondaryMuscles": [],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.overhead_triceps_cable",
+  "name": "Estensioni tricipiti sopra la testa al cavo",
+  "aliases": [
+   "overhead extension",
+   "french al cavo"
+  ],
+  "primaryMuscle": "tricipiti",
+  "secondaryMuscles": [],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.french_press",
+  "name": "French press",
+  "aliases": [
+   "skull crusher",
+   "estensioni su panca"
+  ],
+  "primaryMuscle": "tricipiti",
+  "secondaryMuscles": [],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.dumbbell_overhead_extension",
+  "name": "Estensioni tricipiti con manubrio",
+  "aliases": [
+   "french con manubrio",
+   "overhead dumbbell extension"
+  ],
+  "primaryMuscle": "tricipiti",
+  "secondaryMuscles": [],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.close_grip_bench",
+  "name": "Panca presa stretta",
+  "aliases": [
+   "close grip bench press"
+  ],
+  "primaryMuscle": "tricipiti",
+  "secondaryMuscles": [
+   "petto",
+   "spalle"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.kickback",
+  "name": "Kickback",
+  "aliases": [
+   "tricep kickback",
+   "slanci"
+  ],
+  "primaryMuscle": "tricipiti",
+  "secondaryMuscles": [],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.bench_dips",
+  "name": "Dip su panca",
+  "aliases": [
+   "bench dips"
+  ],
+  "primaryMuscle": "tricipiti",
+  "secondaryMuscles": [
+   "spalle"
+  ],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.wrist_curl",
+  "name": "Curl per avambracci",
+  "aliases": [
+   "wrist curl",
+   "flessioni del polso"
+  ],
+  "primaryMuscle": "avambracci",
+  "secondaryMuscles": [],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.farmer_walk",
+  "name": "Camminata del contadino",
+  "aliases": [
+   "farmer walk",
+   "farmer carry"
+  ],
+  "primaryMuscle": "avambracci",
+  "secondaryMuscles": [
+   "dorso",
+   "addome"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.squat",
+  "name": "Squat con bilanciere",
+  "aliases": [
+   "squat",
+   "back squat"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [
+   "glutei",
+   "femorali"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.front_squat",
+  "name": "Front squat",
+  "aliases": [
+   "squat frontale"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [
+   "glutei",
+   "addome"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.goblet_squat",
+  "name": "Goblet squat",
+  "aliases": [
+   "squat con manubrio"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [
+   "glutei"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.leg_press",
+  "name": "Leg press",
+  "aliases": [
+   "pressa",
+   "pressa 45"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [
+   "glutei",
+   "femorali"
+  ],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.hack_squat",
+  "name": "Hack squat",
+  "aliases": [
+   "hack squat machine"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [
+   "glutei"
+  ],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.leg_extension",
+  "name": "Leg extension",
+  "aliases": [
+   "estensioni gambe",
+   "leg extension machine"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.lunge",
+  "name": "Affondi",
+  "aliases": [
+   "affondi con manubri",
+   "lunges",
+   "walking lunges"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [
+   "glutei",
+   "femorali"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.bulgarian_split_squat",
+  "name": "Squat bulgaro",
+  "aliases": [
+   "bulgarian split squat",
+   "split squat"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [
+   "glutei"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.step_up",
+  "name": "Step up",
+  "aliases": [
+   "salite sul gradino"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [
+   "glutei"
+  ],
+  "equipment": "manubri"
+ },
+ {
+  "id": "seed.romanian_deadlift",
+  "name": "Stacco rumeno",
+  "aliases": [
+   "rdl",
+   "romanian deadlift",
+   "stacco a gambe tese"
+  ],
+  "primaryMuscle": "femorali",
+  "secondaryMuscles": [
+   "glutei",
+   "dorso"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.leg_curl_lying",
+  "name": "Leg curl sdraiato",
+  "aliases": [
+   "leg curl",
+   "lying leg curl"
+  ],
+  "primaryMuscle": "femorali",
+  "secondaryMuscles": [],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.leg_curl_seated",
+  "name": "Leg curl seduto",
+  "aliases": [
+   "seated leg curl"
+  ],
+  "primaryMuscle": "femorali",
+  "secondaryMuscles": [],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.good_morning",
+  "name": "Good morning",
+  "aliases": [
+   "buongiorno"
+  ],
+  "primaryMuscle": "femorali",
+  "secondaryMuscles": [
+   "glutei",
+   "dorso"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.hip_thrust",
+  "name": "Hip thrust con bilanciere",
+  "aliases": [
+   "hip thrust",
+   "ponte glutei con bilanciere"
+  ],
+  "primaryMuscle": "glutei",
+  "secondaryMuscles": [
+   "femorali"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.glute_bridge",
+  "name": "Ponte per glutei",
+  "aliases": [
+   "glute bridge",
+   "ponte"
+  ],
+  "primaryMuscle": "glutei",
+  "secondaryMuscles": [
+   "femorali"
+  ],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.cable_kickback",
+  "name": "Slanci ai cavi",
+  "aliases": [
+   "glute kickback",
+   "slanci posteriori"
+  ],
+  "primaryMuscle": "glutei",
+  "secondaryMuscles": [
+   "femorali"
+  ],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.hip_abduction",
+  "name": "Abductor machine",
+  "aliases": [
+   "abduzioni",
+   "hip abduction"
+  ],
+  "primaryMuscle": "glutei",
+  "secondaryMuscles": [],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.hip_adduction",
+  "name": "Adductor machine",
+  "aliases": [
+   "adduzioni",
+   "hip adduction"
+  ],
+  "primaryMuscle": "altro",
+  "secondaryMuscles": [],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.calf_raise_standing",
+  "name": "Calf in piedi",
+  "aliases": [
+   "calf raise",
+   "sollevamenti sulle punte",
+   "standing calf"
+  ],
+  "primaryMuscle": "polpacci",
+  "secondaryMuscles": [],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.calf_raise_seated",
+  "name": "Calf seduto",
+  "aliases": [
+   "seated calf raise"
+  ],
+  "primaryMuscle": "polpacci",
+  "secondaryMuscles": [],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.calf_press",
+  "name": "Calf alla pressa",
+  "aliases": [
+   "calf press"
+  ],
+  "primaryMuscle": "polpacci",
+  "secondaryMuscles": [],
+  "equipment": "macchina"
+ },
+ {
+  "id": "seed.plank",
+  "name": "Plank",
+  "aliases": [
+   "plank frontale"
+  ],
+  "primaryMuscle": "addome",
+  "secondaryMuscles": [
+   "spalle"
+  ],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.side_plank",
+  "name": "Plank laterale",
+  "aliases": [
+   "side plank"
+  ],
+  "primaryMuscle": "addome",
+  "secondaryMuscles": [],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.crunch",
+  "name": "Crunch",
+  "aliases": [
+   "addominali",
+   "crunch a terra"
+  ],
+  "primaryMuscle": "addome",
+  "secondaryMuscles": [],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.cable_crunch",
+  "name": "Crunch al cavo",
+  "aliases": [
+   "cable crunch",
+   "crunch inginocchiato"
+  ],
+  "primaryMuscle": "addome",
+  "secondaryMuscles": [],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.hanging_leg_raise",
+  "name": "Sollevamento gambe alla sbarra",
+  "aliases": [
+   "hanging leg raise",
+   "leg raise"
+  ],
+  "primaryMuscle": "addome",
+  "secondaryMuscles": [
+   "avambracci"
+  ],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.leg_raise_lying",
+  "name": "Sollevamento gambe a terra",
+  "aliases": [
+   "lying leg raise"
+  ],
+  "primaryMuscle": "addome",
+  "secondaryMuscles": [],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.russian_twist",
+  "name": "Russian twist",
+  "aliases": [
+   "torsioni"
+  ],
+  "primaryMuscle": "addome",
+  "secondaryMuscles": [],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.ab_wheel",
+  "name": "Ruota per addominali",
+  "aliases": [
+   "ab wheel",
+   "rollout"
+  ],
+  "primaryMuscle": "addome",
+  "secondaryMuscles": [
+   "spalle"
+  ],
+  "equipment": "altro"
+ },
+ {
+  "id": "seed.pallof_press",
+  "name": "Pallof press",
+  "aliases": [
+   "antirotazione al cavo"
+  ],
+  "primaryMuscle": "addome",
+  "secondaryMuscles": [],
+  "equipment": "cavi"
+ },
+ {
+  "id": "seed.kettlebell_swing",
+  "name": "Kettlebell swing",
+  "aliases": [
+   "swing"
+  ],
+  "primaryMuscle": "glutei",
+  "secondaryMuscles": [
+   "femorali",
+   "dorso"
+  ],
+  "equipment": "altro"
+ },
+ {
+  "id": "seed.clean",
+  "name": "Girata al petto",
+  "aliases": [
+   "clean",
+   "power clean"
+  ],
+  "primaryMuscle": "quadricipiti",
+  "secondaryMuscles": [
+   "glutei",
+   "dorso",
+   "spalle"
+  ],
+  "equipment": "bilanciere"
+ },
+ {
+  "id": "seed.burpee",
+  "name": "Burpee",
+  "aliases": [
+   "burpees"
+  ],
+  "primaryMuscle": "altro",
+  "secondaryMuscles": [
+   "petto",
+   "quadricipiti"
+  ],
+  "equipment": "corpo_libero"
+ },
+ {
+  "id": "seed.inverted_row",
+  "name": "Rematore inverso",
+  "aliases": [
+   "australian pull up",
+   "inverted row"
+  ],
+  "primaryMuscle": "dorso",
+  "secondaryMuscles": [
+   "bicipiti"
+  ],
+  "equipment": "corpo_libero"
+ }
+]

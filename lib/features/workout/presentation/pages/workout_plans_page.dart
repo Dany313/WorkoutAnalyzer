@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../library/presentation/library_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
@@ -300,12 +301,24 @@ class WorkoutPlansPage extends StatelessWidget {
       final importedPlan = WorkoutPlan.fromJson(jsonData);
       final newPlan = clonePlanWithNewIds(importedPlan);
 
-      context.read<WorkoutCubit>().savePlan(newPlan);
+      _saveImported(context, newPlan);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Piano importato con successo!')),
       );
     } catch (e) {
       _showError(context, e.toString());
+    }
+  }
+
+  /// Salva la scheda importata e ne collega gli esercizi alla libreria.
+  Future<void> _saveImported(BuildContext context, WorkoutPlan plan) async {
+    final workouts = context.read<WorkoutCubit>();
+    final library = context.read<LibraryCubit>();
+    await workouts.savePlan(plan);
+    try {
+      if (await library.linkAll()) await workouts.loadPlans();
+    } catch (e) {
+      debugPrint('Collegamento libreria: $e');
     }
   }
 

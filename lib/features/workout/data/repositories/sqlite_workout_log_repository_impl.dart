@@ -21,6 +21,7 @@ class SqliteWorkoutLogRepositoryImpl implements WorkoutLogRepository {
         'plan_id': log.planId,
         'session_id': log.sessionId,
         'date': log.date.toIso8601String(),
+        'definition_id': log.definitionId,
         'data': jsonEncode(log.toJson()),
       };
 

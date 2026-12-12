@@ -11,8 +11,16 @@ class WorkoutCubit extends Cubit<WorkoutState> {
   WorkoutCubit({required this.repository})
       : super(const WorkoutState.initial());
 
+  WorkoutPlan? planById(String id) =>
+      state.maybeWhen(loaded: (plans) => plans.where((p) => p.id == id).firstOrNull, orElse: () => null);
+
+  WorkoutSession? sessionById(String planId, String sessionId) =>
+      planById(planId)?.sessions.where((s) => s.id == sessionId).firstOrNull;
+
   Future<void> loadPlans() async {
-    emit(const WorkoutState.loading());
+    // Dopo il primo caricamento si aggiorna senza passare da "loading":
+    // niente sfarfallio e le pagine possono sempre rileggere i dati.
+    if (!state.maybeWhen(loaded: (_) => true, orElse: () => false)) emit(const WorkoutState.loading());
     final failureOrPlans = await repository.getWorkoutPlans();
 
     failureOrPlans.fold(

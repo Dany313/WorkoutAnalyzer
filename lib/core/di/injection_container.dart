@@ -6,6 +6,8 @@ import '../../features/workout/domain/repositories/workout_log_repository.dart';
 import '../../features/workout/domain/repositories/workout_repository.dart';
 import '../../features/workout/presentation/bloc/workout_cubit.dart';
 import '../../features/workout/presentation/bloc/workout_log_cubit.dart';
+import '../../features/library/data/library_repository.dart';
+import '../../features/library/presentation/library_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -28,4 +30,8 @@ Future<void> init() async {
   sl.registerLazySingleton<WorkoutLogRepository>(
     () => SqliteWorkoutLogRepositoryImpl(dbHelper: sl()),
   );
+
+  // Features - Libreria esercizi
+  sl.registerLazySingleton<LibraryRepository>(() => SqliteLibraryRepository(dbHelper: sl()));
+  sl.registerFactory(() => LibraryCubit(library: sl(), plans: sl(), logs: sl()));
 }

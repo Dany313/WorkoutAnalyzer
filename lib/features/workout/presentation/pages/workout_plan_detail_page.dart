@@ -54,7 +54,10 @@ class _WorkoutPlanDetailPageState extends State<WorkoutPlanDetailPage> {
                         .push('/plan/${_plan.id}/session/${session.id}', extra: session)
                         .then((updatedSession) {
                       if (updatedSession != null &&
-                          updatedSession is WorkoutSession) {
+                          updatedSession is WorkoutSession &&
+                          mounted) {
+                        // Una rinomina può aver cambiato anche altre sedute.
+                        _plan = context.read<WorkoutCubit>().planById(_plan.id) ?? _plan;
                         final sessions =
                             List<WorkoutSession>.from(_plan.sessions);
                         final sIndex = sessions

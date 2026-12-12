@@ -12,6 +12,10 @@ abstract class Exercise with _$Exercise {
     required String description,
     required List<ExerciseSet> sets,
 
+    /// Esercizio della libreria (identità stabile, FR-04). Il nome qui sopra
+    /// è una copia per la visualizzazione e resta allineato alla libreria.
+    String? definitionId,
+
     /// Di quanto aumentare il peso quando si completano tutte le serie.
     @Default(2.5) double weightIncrement,
 

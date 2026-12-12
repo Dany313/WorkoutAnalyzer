@@ -20,6 +20,8 @@ import '../widgets/log_sheet.dart';
 import '../widgets/reps_picker_sheet.dart';
 import '../widgets/progression_settings.dart';
 import '../widgets/today_log_card.dart';
+import '../../../library/presentation/edit_exercise_sheet.dart';
+import '../../../library/presentation/exercise_picker_sheet.dart';
 
 class WorkoutItemDetailPage extends StatefulWidget {
   final WorkoutItem item;
@@ -126,7 +128,7 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
 
     final selected = _selectedSupersetExercise.clamp(0, exercises.length - 1);
     final chartExercise = exercises[selected];
-    final history = logsForExercise(allLogs, chartExercise.name);
+    final history = logsForExercise(allLogs, chartExercise.name, definitionId: chartExercise.definitionId);
     final description = exercises.length == 1 ? exercises.first.description : '';
 
     return ListView(
@@ -493,10 +495,8 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
                             icon: const Icon(Icons.edit, color: Colors.blueAccent),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
-                            onPressed: () {
-                              _showCreateExerciseBottomSheet(
-                                  existingExercise: exercise, supersetExerciseIndex: exIndex);
-                            },
+                            tooltip: 'Modifica',
+                            onPressed: () => _editSupersetExercise(exercise, exIndex),
                           ),
                           const SizedBox(width: 16),
                           IconButton(
@@ -607,78 +607,37 @@ class _WorkoutItemDetailPageState extends State<WorkoutItemDetailPage> {
           );
         }),
         ElevatedButton.icon(
-          onPressed: _showCreateExerciseBottomSheet,
+          onPressed: _addSupersetExercise,
           icon: const Icon(Icons.add),
-          label: const Text('Nuovo Esercizio in Superserie'),
+          label: const Text('Nuovo esercizio in superserie'),
         ),
       ],
     );
   }
 
-  void _showCreateExerciseBottomSheet({Exercise? existingExercise, int? supersetExerciseIndex}) {
-    final isEditing = existingExercise != null && supersetExerciseIndex != null;
-    final nameController = TextEditingController(text: existingExercise?.name ?? '');
-    final descController = TextEditingController(text: existingExercise?.description ?? '');
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          left: 24,
-          right: 24,
-          top: 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              isEditing ? 'Modifica Esercizio' : 'Nuovo Esercizio in Superserie',
-              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: nameController,
-              decoration: const InputDecoration(hintText: 'Nome esercizio'),
-              autofocus: true,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: descController,
-              decoration: const InputDecoration(hintText: 'Note (opzionale)'),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                if (nameController.text.trim().isNotEmpty && _item is SupersetWorkoutItem) {
-                  if (isEditing) {
-                    final newExercises = List<Exercise>.from((_item as SupersetWorkoutItem).exercises);
-                    newExercises[supersetExerciseIndex] = existingExercise.copyWith(
-                      name: nameController.text.trim(),
-                      description: descController.text.trim(),
-                    );
-                    _updateItem(WorkoutItem.superset(exercises: newExercises));
-                  } else {
-                    final exercise = Exercise(
-                      id: const Uuid().v4(),
-                      name: nameController.text.trim(),
-                      description: descController.text.trim(),
-                      sets: [],
-                    );
-                    final newExercises = List<Exercise>.from((_item as SupersetWorkoutItem).exercises)..add(exercise);
-                    _updateItem(WorkoutItem.superset(exercises: newExercises));
-                  }
-                  Navigator.pop(ctx);
-                }
-              },
-              child: Text(isEditing ? 'Salva Modifiche' : 'Aggiungi'),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
+  Future<void> _addSupersetExercise() async {
+    final picked = await ExercisePickerSheet.show(context, title: 'Nuovo esercizio in superserie');
+    if (picked == null || !mounted || _item is! SupersetWorkoutItem) return;
+    _updateItem(WorkoutItem.superset(exercises: [
+      ...(_item as SupersetWorkoutItem).exercises,
+      exerciseFromPicked(picked, const Uuid().v4()),
+    ]));
+  }
+
+  Future<void> _editSupersetExercise(Exercise exercise, int index) async {
+    final edit = await EditExerciseSheet.show(context, exercise);
+    if (edit == null || !mounted) return;
+    final (updated, renamed) = await applyExerciseEdit(context, exercise, edit);
+    if (!mounted) return;
+    if (renamed) {
+      final fresh = context.read<WorkoutCubit>().sessionById(widget.planId, widget.sessionId)?.items;
+      if (fresh != null && widget.itemIndex < fresh.length) _item = fresh[widget.itemIndex];
+    }
+    if (_item is! SupersetWorkoutItem) return;
+    final exercises = List<Exercise>.from((_item as SupersetWorkoutItem).exercises);
+    if (index >= exercises.length) return;
+    exercises[index] = updated;
+    _updateItem(WorkoutItem.superset(exercises: exercises));
   }
 }
 

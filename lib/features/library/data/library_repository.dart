@@ -1,0 +1,63 @@
+import 'dart:convert';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../../core/database/database_helper.dart';
+import '../../workout/data/repositories/sqlite_workout_log_repository_impl.dart';
+import '../../workout/data/repositories/sqlite_workout_repository_impl.dart';
+import '../../workout/domain/entities/workout_log.dart';
+import '../../workout/domain/entities/workout_plan.dart';
+import '../domain/exercise_definition.dart';
+
+abstract class LibraryRepository {
+  Future<List<ExerciseDefinition>> getAll();
+
+  /// Salva definizioni, schede e registrazioni in un'unica transazione:
+  /// collegamenti e rinomine non restano mai a metà.
+  Future<void> apply({
+    List<ExerciseDefinition> definitions = const [],
+    List<WorkoutPlan> plans = const [],
+    List<WorkoutLog> logs = const [],
+  });
+}
+
+class SqliteLibraryRepository implements LibraryRepository {
+  final DatabaseHelper dbHelper;
+  SqliteLibraryRepository({required this.dbHelper});
+
+  static const table = 'exercise_library';
+
+  static Map<String, Object?> toRow(ExerciseDefinition d) => {'id': d.id, 'data': jsonEncode(d.toJson())};
+
+  static ExerciseDefinition fromRow(Map<String, Object?> row) =>
+      ExerciseDefinition.fromJson(jsonDecode(row['data'] as String) as Map<String, dynamic>);
+
+  @override
+  Future<List<ExerciseDefinition>> getAll() async {
+    final db = await dbHelper.database;
+    return (await db.query(table)).map(fromRow).toList();
+  }
+
+  @override
+  Future<void> apply({
+    List<ExerciseDefinition> definitions = const [],
+    List<WorkoutPlan> plans = const [],
+    List<WorkoutLog> logs = const [],
+  }) async {
+    final db = await dbHelper.database;
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final d in definitions) {
+        batch.insert(table, toRow(d), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      for (final p in plans) {
+        batch.insert('workout_plans', SqliteWorkoutRepositoryImpl.toRow(p), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      for (final l in logs) {
+        batch.insert('workout_logs', SqliteWorkoutLogRepositoryImpl.toRow(l),
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+}

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'features/library/domain/catalog.dart';
+import 'features/library/presentation/library_cubit.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/di/injection_container.dart' as di;
@@ -20,11 +23,16 @@ import 'features/update/presentation/update_cubit.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await di.init();
-  runApp(const MyApp());
+  // Libreria esercizi: novità del catalogo e collegamento dei dati esistenti,
+  // prima di leggere schede e storico.
+  final library = di.sl<LibraryCubit>();
+  await library.start(() async => parseCatalog(await rootBundle.loadString('assets/exercises_it.json')));
+  runApp(MyApp(library: library));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final LibraryCubit library;
+  const MyApp({super.key, required this.library});
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +40,7 @@ class MyApp extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => di.sl<WorkoutCubit>()..loadPlans()),
         BlocProvider(create: (_) => di.sl<WorkoutLogCubit>()..load()),
+        BlocProvider.value(value: library),
         // All'avvio controlla in silenzio se su GitHub c'è una versione più nuova.
         BlocProvider(create: (_) => UpdateCubit(service: GitHubUpdateService())..check(silent: true)),
         // Backup: data dell'ultimo backup per il promemoria sulla home.

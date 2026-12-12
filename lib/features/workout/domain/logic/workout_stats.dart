@@ -116,7 +116,7 @@ class ExerciseSummary {
 List<ExerciseSummary> summarizeExercises(Iterable<WorkoutLog> logs) {
   final byKey = <String, List<WorkoutLog>>{};
   for (final log in logs) {
-    byKey.putIfAbsent(log.exerciseKey, () => []).add(log);
+    byKey.putIfAbsent(log.historyKey, () => []).add(log);
   }
   final summaries = byKey.entries.map((entry) {
     final sorted = entry.value..sort(compareLogs);

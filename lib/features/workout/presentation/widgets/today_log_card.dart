@@ -54,6 +54,7 @@ class _TodayLogCardState extends State<TodayLogCard> {
       id: const Uuid().v4(),
       exerciseId: widget.exercise.id,
       exerciseName: widget.exercise.name,
+      definitionId: widget.exercise.definitionId,
       planId: widget.planId,
       sessionId: widget.sessionId,
       date: r.date,
@@ -103,11 +104,11 @@ class _TodayLogCardState extends State<TodayLogCard> {
     final todayLog = logForDay(logs, widget.exercise.id, now);
     const buttonStyle = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 44)));
 
-    final last = lastLogForExercise(logs, widget.exercise.name);
+    final last = lastLogForExercise(logs, widget.exercise.name, definitionId: widget.exercise.definitionId);
     final draft = prefillDraft(widget.exercise, last);
     final suggestion = todayLog != null
         ? ProgressionSuggestion.none
-        : suggestNext(widget.exercise, logsForExercise(logs, widget.exercise.name), now: now);
+        : suggestNext(widget.exercise, logsForExercise(logs, widget.exercise.name, definitionId: widget.exercise.definitionId), now: now);
     final differs = !suggestion.isNone && !listEquals(suggestion.sets, draft.sets);
     final useSuggestion = differs && !_useLastValues;
     final initialSets = useSuggestion ? suggestion.sets : draft.sets;

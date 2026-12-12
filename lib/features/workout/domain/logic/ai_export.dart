@@ -30,7 +30,7 @@ String _setsTarget(Exercise exercise, List<WorkoutLog> logs, DateTime now) {
   final reps = sets.map((s) => s.repsLabel).toList();
   final allSame = reps.every((r) => r == reps.first);
   final repsText = allSame ? '${sets.length}×${reps.first}' : '${sets.length} serie da ${reps.join('/')} rip';
-  final next = suggestNext(exercise, logsForExercise(logs, exercise.name), now: now);
+  final next = suggestNext(exercise, logsForExercise(logs, exercise.name, definitionId: exercise.definitionId), now: now);
   final nextText = next.isNone ? '' : '; prossimo passo suggerito dall\'app: ${next.title}';
   return '${exercise.name}: $repsText, recupero ${formatRest(sets.first.restTimeSeconds)}$nextText';
 }

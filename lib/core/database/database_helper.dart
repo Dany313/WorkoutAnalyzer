@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
 class DatabaseHelper {
-  static const int dbVersion = 3;
+  static const int dbVersion = 4;
   static const String defaultFileName = 'workout_analyzer.db';
 
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -50,6 +50,7 @@ class DatabaseHelper {
     ''');
     await _createLogsTable(db);
     await _createSettingsTable(db);
+    await _createLibrary(db);
   }
 
   /// Le migrazioni aggiungono solo tabelle: i dati esistenti
@@ -61,6 +62,23 @@ class DatabaseHelper {
     if (oldVersion < 3) {
       await _createSettingsTable(db);
     }
+    if (oldVersion < 4) {
+      await _createLibrary(db);
+    }
+  }
+
+  /// Libreria degli esercizi (FR-04) e collegamento dello storico.
+  /// Il collegamento dei dati esistenti avviene all'avvio (LibraryCubit.start),
+  /// perché ha bisogno del catalogo negli asset.
+  static Future<void> _createLibrary(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS exercise_library (
+        id TEXT PRIMARY KEY,
+        data TEXT NOT NULL
+      )
+    ''');
+    await db.execute('ALTER TABLE workout_logs ADD COLUMN definition_id TEXT');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_logs_definition ON workout_logs(definition_id)');
   }
 
   /// Piccole impostazioni dell'app (es. data dell'ultimo backup).

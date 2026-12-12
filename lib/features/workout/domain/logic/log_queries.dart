@@ -12,11 +12,14 @@ int compareLogs(WorkoutLog a, WorkoutLog b) {
   return byDate != 0 ? byDate : a.createdAt.compareTo(b.createdAt);
 }
 
-/// Storico di un esercizio, unito per nome tra schede diverse,
-/// dal più vecchio al più recente.
-List<WorkoutLog> logsForExercise(Iterable<WorkoutLog> logs, String exerciseName) {
+/// Storico di un esercizio, dal più vecchio al più recente: per esercizio
+/// della libreria se [definitionId] è noto, altrimenti per nome (come prima
+/// di FR-04). Le registrazioni non ancora collegate si uniscono per nome.
+List<WorkoutLog> logsForExercise(Iterable<WorkoutLog> logs, String exerciseName, {String? definitionId}) {
   final key = WorkoutLog.exerciseKeyFor(exerciseName);
-  return logs.where((l) => l.exerciseKey == key).toList()..sort(compareLogs);
+  bool matches(WorkoutLog l) =>
+      definitionId != null && l.definitionId != null ? l.definitionId == definitionId : l.exerciseKey == key;
+  return logs.where(matches).toList()..sort(compareLogs);
 }
 
 /// Ultima registrazione dell'esercizio, escludendo eventualmente un log
@@ -24,10 +27,11 @@ List<WorkoutLog> logsForExercise(Iterable<WorkoutLog> logs, String exerciseName)
 WorkoutLog? lastLogForExercise(
   Iterable<WorkoutLog> logs,
   String exerciseName, {
+  String? definitionId,
   String? excludeId,
   DateTime? before,
 }) {
-  final history = logsForExercise(logs, exerciseName).where((l) {
+  final history = logsForExercise(logs, exerciseName, definitionId: definitionId).where((l) {
     if (excludeId != null && l.id == excludeId) return false;
     if (before != null && !l.date.isBefore(dayOf(before))) return false;
     return true;

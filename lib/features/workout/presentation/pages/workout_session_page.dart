@@ -13,6 +13,8 @@ import '../bloc/workout_cubit.dart';
 import '../bloc/workout_log_cubit.dart';
 import '../../domain/entities/workout_log.dart';
 import '../widgets/exercise_status.dart';
+import '../../../library/presentation/edit_exercise_sheet.dart';
+import '../../../library/presentation/exercise_picker_sheet.dart';
 
 class WorkoutSessionPage extends StatefulWidget {
   final WorkoutSession session;
@@ -87,7 +89,8 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
           '/plan/${widget.planId}/session/${_session.id}/item/$itemIndex', 
           extra: _session.items[itemIndex]
         );
-        if (updatedItem != null && updatedItem is WorkoutItem) {
+        if (updatedItem != null && updatedItem is WorkoutItem && mounted) {
+          _refreshFromCubit();
           final newItems = List<WorkoutItem>.from(_session.items);
           newItems[itemIndex] = updatedItem;
           _session = _session.copyWith(items: newItems);
@@ -130,9 +133,8 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.edit, color: Colors.blueAccent),
-                  onPressed: () {
-                    _showCreateExerciseBottomSheet(existingExercise: exercise, itemIndex: itemIndex);
-                  },
+                  tooltip: 'Modifica',
+                  onPressed: () => _editExercise(exercise, itemIndex),
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
@@ -171,7 +173,8 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
             '/plan/${widget.planId}/session/${_session.id}/item/$itemIndex', 
             extra: _session.items[itemIndex]
           );
-          if (updatedItem != null && updatedItem is WorkoutItem) {
+          if (updatedItem != null && updatedItem is WorkoutItem && mounted) {
+            _refreshFromCubit();
             final newItems = List<WorkoutItem>.from(_session.items);
             newItems[itemIndex] = updatedItem;
             _session = _session.copyWith(items: newItems);
@@ -274,7 +277,7 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
                 subtitle: const Text('Aggiungi un singolo esercizio'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _showCreateExerciseBottomSheet();
+                  _addExercise();
                 },
               ),
               const Divider(indent: 72),
@@ -304,80 +307,32 @@ class _WorkoutSessionPageState extends State<WorkoutSessionPage> {
     );
   }
 
-  void _showCreateExerciseBottomSheet({Exercise? existingExercise, int? itemIndex}) {
-    final isEditing = existingExercise != null && itemIndex != null;
-    final nameController = TextEditingController(text: existingExercise?.name ?? '');
-    final descController = TextEditingController(text: existingExercise?.description ?? '');
-    
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          left: 24,
-          right: 24,
-          top: 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              isEditing ? 'Modifica Esercizio' : 'Nuovo Esercizio',
-              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'Nome esercizio',
-                hintText: 'es. Panca piana',
-              ),
-              autofocus: true,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: descController,
-              decoration: const InputDecoration(
-                labelText: 'Note (opzionale)',
-                hintText: 'es. Focus sul petto alto',
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                if (nameController.text.trim().isNotEmpty) {
-                  if (isEditing) {
-                    final exercise = existingExercise.copyWith(
-                      name: nameController.text.trim(),
-                      description: descController.text.trim(),
-                    );
-                    final newItems = List<WorkoutItem>.from(_session.items);
-                    newItems[itemIndex] = WorkoutItem.single(exercise: exercise);
-                    _session = _session.copyWith(items: newItems);
-                  } else {
-                    final exercise = Exercise(
-                      id: const Uuid().v4(),
-                      name: nameController.text.trim(),
-                      description: descController.text.trim(),
-                      sets: [],
-                    );
-                    final newItems = List<WorkoutItem>.from(_session.items);
-                    newItems.add(WorkoutItem.single(exercise: exercise));
-                    _session = _session.copyWith(items: newItems);
-                  }
-                  _updateSession();
-                  Navigator.pop(ctx);
-                }
-              },
-              child: Text(isEditing ? 'Salva Modifiche' : 'Aggiungi Esercizio'),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
+  /// Aggiunge un esercizio scelto dalla libreria (o appena creato).
+  Future<void> _addExercise() async {
+    final picked = await ExercisePickerSheet.show(context);
+    if (picked == null || !mounted) return;
+    _session = _session.copyWith(items: [
+      ..._session.items,
+      WorkoutItem.single(exercise: exerciseFromPicked(picked, const Uuid().v4())),
+    ]);
+    _updateSession();
+  }
+
+  Future<void> _editExercise(Exercise exercise, int itemIndex) async {
+    final edit = await EditExerciseSheet.show(context, exercise);
+    if (edit == null || !mounted) return;
+    final (updated, renamed) = await applyExerciseEdit(context, exercise, edit);
+    if (!mounted) return;
+    if (renamed) _refreshFromCubit();
+    final newItems = List<WorkoutItem>.from(_session.items);
+    newItems[itemIndex] = WorkoutItem.single(exercise: updated);
+    _session = _session.copyWith(items: newItems);
+    _updateSession();
+  }
+
+  /// Dopo una rinomina (che tocca tutte le schede) si riparte dai dati salvati.
+  void _refreshFromCubit() {
+    _session = context.read<WorkoutCubit>().sessionById(widget.planId, _session.id) ?? _session;
   }
 }
 

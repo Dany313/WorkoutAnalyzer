@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_analyzer/core/error/failures.dart';
 import 'package:workout_analyzer/core/theme/app_theme.dart';
+import 'package:workout_analyzer/features/library/data/library_repository.dart';
+import 'package:workout_analyzer/features/library/domain/exercise_definition.dart';
+import 'package:workout_analyzer/features/library/presentation/library_cubit.dart';
 import 'package:workout_analyzer/features/timer/rest_timer_cubit.dart';
 import 'package:workout_analyzer/features/timer/rest_timer_platform.dart';
 import 'package:workout_analyzer/features/timer/rest_timer_widgets.dart';
@@ -40,6 +43,57 @@ class FakePlanRepository implements WorkoutRepository {
   Future<Either<Failure, void>> deleteWorkoutPlan(String id) async => Right(store.remove(id));
 }
 
+/// Libreria in memoria che scrive nelle stesse schede e nello stesso storico finti.
+class FakeLibraryRepository implements LibraryRepository {
+  final Map<String, ExerciseDefinition> store;
+  final FakePlanRepository plans;
+  final FakeLogRepository logs;
+  FakeLibraryRepository(this.plans, this.logs, [List<ExerciseDefinition> initial = const []])
+      : store = {for (final d in initial) d.id: d};
+
+  @override
+  Future<List<ExerciseDefinition>> getAll() async => store.values.toList();
+
+  @override
+  Future<void> apply({
+    List<ExerciseDefinition> definitions = const [],
+    List<WorkoutPlan> plans = const [],
+    List<WorkoutLog> logs = const [],
+  }) async {
+    for (final d in definitions) {
+      store[d.id] = d;
+    }
+    for (final p in plans) {
+      this.plans.store[p.id] = p;
+    }
+    for (final l in logs) {
+      this.logs.store[l.id] = l;
+    }
+  }
+}
+
+/// Un piccolo catalogo per i test.
+const testCatalog = [
+  ExerciseDefinition(
+      id: 'seed.bench',
+      name: 'Panca piana con bilanciere',
+      aliases: ['bench press'],
+      primaryMuscle: MuscleGroup.petto,
+      secondaryMuscles: [MuscleGroup.spalle, MuscleGroup.tricipiti],
+      equipment: Equipment.bilanciere),
+  ExerciseDefinition(
+      id: 'seed.incline_db',
+      name: 'Panca inclinata con manubri',
+      primaryMuscle: MuscleGroup.petto,
+      equipment: Equipment.manubri),
+  ExerciseDefinition(
+      id: 'seed.squat',
+      name: 'Squat con bilanciere',
+      aliases: ['squat'],
+      primaryMuscle: MuscleGroup.quadricipiti,
+      equipment: Equipment.bilanciere),
+];
+
 class FakeTimerPlatform implements RestTimerPlatform {
   final scheduled = <int, DateTime>{};
   int alerts = 0;
@@ -68,11 +122,14 @@ Future<(WorkoutCubit, WorkoutLogCubit)> pumpApp(
   required FakePlanRepository plans,
   required FakeLogRepository logs,
   RestTimerCubit? timers,
+  List<ExerciseDefinition> catalog = testCatalog,
 }) async {
   final planCubit = WorkoutCubit(repository: plans);
   final logCubit = WorkoutLogCubit(repository: logs);
   final timerCubit = timers ?? RestTimerCubit(platform: FakeTimerPlatform(), isForeground: () => true);
   addTearDown(timerCubit.close);
+  final libraryCubit = LibraryCubit(library: FakeLibraryRepository(plans, logs), plans: plans, logs: logs);
+  await libraryCubit.start(() async => catalog);
   await planCubit.loadPlans();
   await logCubit.load();
   await tester.pumpWidget(MultiBlocProvider(
@@ -80,6 +137,7 @@ Future<(WorkoutCubit, WorkoutLogCubit)> pumpApp(
       BlocProvider.value(value: planCubit),
       BlocProvider.value(value: logCubit),
       BlocProvider.value(value: timerCubit),
+      BlocProvider.value(value: libraryCubit),
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,

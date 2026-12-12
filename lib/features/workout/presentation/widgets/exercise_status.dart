@@ -25,12 +25,12 @@ class ExerciseStatusLine extends StatelessWidget {
     final theme = Theme.of(context);
     final logs = context.select<WorkoutLogCubit, List<WorkoutLog>>((c) => c.state.logs);
     final today = logForDay(logs, exercise.id, DateTime.now());
-    final last = today ?? lastLogForExercise(logs, exercise.name);
+    final last = today ?? lastLogForExercise(logs, exercise.name, definitionId: exercise.definitionId);
     final target = describePlanTarget(exercise.sets);
 
     // Se oggi si sale di peso, la riga lo dice: "Ultima: 60 kg → oggi 62.5 kg ↑".
     final suggestion = today == null
-        ? suggestNext(exercise, logsForExercise(logs, exercise.name), now: DateTime.now())
+        ? suggestNext(exercise, logsForExercise(logs, exercise.name, definitionId: exercise.definitionId), now: DateTime.now())
         : ProgressionSuggestion.none;
     final up = suggestion.kind == ProgressionKind.increaseWeight;
 

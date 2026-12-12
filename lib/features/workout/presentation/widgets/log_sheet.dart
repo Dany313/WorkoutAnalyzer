@@ -72,7 +72,7 @@ class _LogSheetState extends State<_LogSheet> {
     final logs = context.read<WorkoutLogCubit>().state.logs;
     _newDate = widget.exercise == null ? DateTime.now() : firstFreeDay(logs, widget.exercise!.id, DateTime.now());
     if (widget.exercise != null) {
-      _prefillFrom = lastLogForExercise(logs, widget.exercise!.name, before: _newDate);
+      _prefillFrom = lastLogForExercise(logs, widget.exercise!.name, definitionId: widget.exercise!.definitionId, before: _newDate);
     }
   }
 
@@ -106,6 +106,7 @@ class _LogSheetState extends State<_LogSheet> {
             id: const Uuid().v4(),
             exerciseId: widget.exercise!.id,
             exerciseName: widget.exercise!.name,
+            definitionId: widget.exercise!.definitionId,
             planId: widget.planId!,
             sessionId: widget.sessionId!,
             date: r.date,
